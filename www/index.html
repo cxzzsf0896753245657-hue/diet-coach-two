@@ -104,7 +104,8 @@ dialog.drag{transition:none!important;animation:none}dialog::before{content:'';d
 .sh-t{font-size:20px;font-weight:800;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center}.tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:6px}.tile{flex-direction:column;gap:6px;min-height:92px;background:var(--tint);color:var(--ink);border-radius:20px;font-size:14px}.tile svg{color:var(--ac)}
 .simg{width:100%;max-height:150px;object-fit:cover;border-radius:18px;margin-bottom:12px}.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.acts .alt{flex:1;min-width:30%}.danger{color:#c43d3d!important}
 #otabar{position:fixed;left:16px;right:16px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:98;background:var(--ac);color:#fff;padding:8px 8px 8px 16px;min-height:46px;border-radius:16px;display:flex;align-items:center;gap:10px;font-size:14px;max-width:528px;margin:0 auto;box-shadow:0 6px 20px rgba(0,0,0,.2)}#otabar span{flex:1}#otabar button{background:#fff;color:var(--ac);min-height:34px;padding:0 14px;font-size:14px}#otabar .x{background:transparent;color:#fff;padding:0 8px}
-.tag.ok{background:var(--tint);color:var(--ok)}.svt{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}.svt th,.svt td{padding:6px 4px;text-align:center;border-bottom:1px solid var(--ln)}.svt th:first-child{text-align:left;font-weight:600}.svt tr:first-child th{font-size:12px;color:var(--mut);font-weight:600}.svt td span{color:var(--mut);font-size:12px}.svt td.ov b{color:var(--warn)}.svt td.okc b{color:var(--ok)}.svt tr.tot th,.svt tr.tot td{border-bottom:0;background:var(--tint)}
+.tag.ok{background:var(--tint);color:var(--ok)}.pgt{width:100%;border-collapse:collapse;font-size:14px;margin:4px 0 8px}.pgt td{padding:8px 4px;border-bottom:1px solid var(--ln);vertical-align:top;text-align:left;line-height:1.55}.pgt td:first-child{width:84px;white-space:nowrap}.pgt td:first-child span{font-size:12px;white-space:normal}
+.svt{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}.svt th,.svt td{padding:6px 4px;text-align:center;border-bottom:1px solid var(--ln)}.svt th:first-child{text-align:left;font-weight:600}.svt tr:first-child th{font-size:12px;color:var(--mut);font-weight:600}.svt td span{color:var(--mut);font-size:12px}.svt td.ov b{color:var(--warn)}.svt td.okc b{color:var(--ok)}.svt tr.tot th,.svt tr.tot td{border-bottom:0;background:var(--tint)}
 .crs{border-top:1px solid var(--ln);margin-top:12px;padding-top:10px}.crs ul{margin:6px 0 0;padding-left:18px;font-size:14px}.crs li{margin:2px 0}.svs{font-size:14px;margin-top:4px}.pbar i.okb{background:var(--ok)}
 .dist{display:flex;height:16px;border-radius:8px;overflow:hidden;background:var(--tint);position:relative;margin:8px 0 6px}.dist i{display:block;height:100%}.dist .tgm{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink);border-radius:1px}
 .dleg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--mut)}.dleg span{display:inline-flex;align-items:center;gap:5px}.dleg i{width:9px;height:9px;border-radius:3px;display:inline-block}
@@ -284,7 +285,7 @@ select{-webkit-appearance:none;appearance:none;box-sizing:border-box;padding-rig
 <p class="mut" id="bkl"></p>
 <p class="mut">資料只保留最近 5 年，更早的會自動刪除。</p></details>
 <p class="mut" style="text-align:center;font-size:13px;margin-top:6px">設定改了會自動儲存</p>
-<p class="mut" style="text-align:center;font-size:12px;margin-top:4px">版本 2026.11.29-c（每日每餐份數、營養標示份數）　<button class="alt sm" id="obagain" style="min-height:30px;font-size:12px">重看設定引導</button></p>
+<p class="mut" style="text-align:center;font-size:12px;margin-top:4px">版本 2026.11.29-d（食物份量指南）　<button class="alt sm" id="obagain" style="min-height:30px;font-size:12px">重看設定引導</button></p>
 <p class="mut" style="text-align:center;font-size:12px;margin:2px 0 0"><span id="otainfo"></span>　<button class="alt sm" id="otachk" style="min-height:30px;font-size:12px">檢查更新</button></p>
 </section>
 </main>
@@ -342,6 +343,15 @@ select{-webkit-appearance:none;appearance:none;box-sizing:border-box;padding-rig
 <div class="stk"><button id="fpok" style="width:100%">完成</button></div></dialog>
 <dialog id="lbd"><div class="sh-t"><span>營養標示</span><button class="icb" id="lbx" aria-label="關閉"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div id="lbc"></div></dialog>
 <input id="lblc" type="file" accept="image/*" capture="environment" hidden>
+<dialog id="pgd"><div class="rowh"><div class="sh-t" style="margin:0">一份是多少？</div><button class="icb" id="pgx" aria-label="關閉">✕</button></div>
+<table class="pgt"><tr><td><b>澱粉</b><br><span class="mut">70 大卡・碳水 15g</span></td><td>飯 1/4 碗（40g）、麵 1/2 碗、薄吐司 1 片、地瓜／芋頭 55g、南瓜 85g、馬鈴薯 90g、玉米 6 公分、饅頭 1/4 個、蘿蔔糕 1 塊、水餃皮 3 張</td></tr>
+<tr><td><b>豆魚蛋肉</b><br><span class="mut">蛋白質 7g</span></td><td><b>低脂 55 大卡</b>：雞胸 1/3 片、小雞腿 1/2 支、無糖豆漿 190ml、劍蝦 4 尾、蛋白 2 顆<br><b>中脂 75</b>：蛋 1 顆、豬牛瘦肉 1/4 掌（生 35g）、嫩豆腐 1/2 盒、豆干 2 塊、鮭魚 1/5 片<br><b>高脂 120</b>：秋刀魚 1/2 條、鯖魚 1/3 條、百頁豆腐 1/6 條<br><b>超高脂 135+</b>：梅花、五花、牛腩 1/4 掌、香腸 1 條</td></tr>
+<tr><td><b>蔬菜</b><br><span class="mut">25 大卡・100g</span></td><td>葉菜 1/2 碗、筍類蘿蔔 1 碗、菇類瓜類 1 碗、大番茄 1 顆；每餐至少 1 份</td></tr>
+<tr><td><b>水果</b><br><span class="mut">60 大卡・碳水 15g</span></td><td>橘子或蘋果 1 個、香蕉 1/2 根、葡萄 10 粒、聖女番茄 23 粒</td></tr>
+<tr><td><b>乳品</b><br><span class="mut">蛋白質 8g・碳水 12g</span></td><td>鮮奶 240ml、優格 210g、起士 2 片</td></tr>
+<tr><td><b>油脂</b><br><span class="mut">45 大卡・脂肪 5g</span></td><td>油 1 茶匙、腰果 5 粒、開心果 15 粒、美乃滋 1 茶匙、培根 1 片、酪梨 1/4 顆</td></tr></table>
+<p class="mut" style="font-size:13px;margin:4px 2px 12px">比例尺：信用卡寬 8.5 cm；標準杯 240 ml；肉的厚度約 1 公分；一餐的肉不超過一個掌心（約 2–3 份）。</p>
+<button class="alt" id="pgok" style="width:100%">知道了</button></dialog>
 <dialog id="cfm"><div class="sh-t" id="cfmt" style="font-size:18px"></div><p id="cfmm" style="margin:0 0 16px;color:var(--mut)"></p><div class="row"><button class="alt" id="cfmn" style="flex:1">取消</button><button id="cfmy" style="flex:1">確定</button></div></dialog>
 <dialog id="obd"><div class="obdots" id="obdots"></div><div id="obc"></div><div class="row" style="margin-top:14px"><button class="alt" id="obskip" style="flex:1">略過</button><button id="obnext" style="flex:1">下一步</button></div></dialog>
 <div id="toast" role="status" aria-live="polite"><span id="toastt"></span><button id="toasta" hidden></button></div>
