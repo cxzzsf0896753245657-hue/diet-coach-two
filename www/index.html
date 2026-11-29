@@ -104,6 +104,7 @@ dialog.drag{transition:none!important;animation:none}dialog::before{content:'';d
 .sh-t{font-size:20px;font-weight:800;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center}.tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:6px}.tile{flex-direction:column;gap:6px;min-height:92px;background:var(--tint);color:var(--ink);border-radius:20px;font-size:14px}.tile svg{color:var(--ac)}
 .simg{width:100%;max-height:150px;object-fit:cover;border-radius:18px;margin-bottom:12px}.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.acts .alt{flex:1;min-width:30%}.danger{color:#c43d3d!important}
 #otabar{position:fixed;left:16px;right:16px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:98;background:var(--ac);color:#fff;padding:8px 8px 8px 16px;min-height:46px;border-radius:16px;display:flex;align-items:center;gap:10px;font-size:14px;max-width:528px;margin:0 auto;box-shadow:0 6px 20px rgba(0,0,0,.2)}#otabar span{flex:1}#otabar button{background:#fff;color:var(--ac);min-height:34px;padding:0 14px;font-size:14px}#otabar .x{background:transparent;color:#fff;padding:0 8px}
+.tag.ok{background:var(--tint);color:var(--ok)}.crs{border-top:1px solid var(--ln);margin-top:12px;padding-top:10px}.crs ul{margin:6px 0 0;padding-left:18px;font-size:14px}.crs li{margin:2px 0}.svs{font-size:14px;margin-top:4px}.pbar i.okb{background:var(--ok)}
 .dist{display:flex;height:16px;border-radius:8px;overflow:hidden;background:var(--tint);position:relative;margin:8px 0 6px}.dist i{display:block;height:100%}.dist .tgm{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink);border-radius:1px}
 .dleg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--mut)}.dleg span{display:inline-flex;align-items:center;gap:5px}.dleg i{width:9px;height:9px;border-radius:3px;display:inline-block}
 .lefts{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px 0 4px}.lefts div{background:var(--tint);border-radius:14px;padding:8px 6px;text-align:center;display:grid;gap:1px}.lefts span{font-size:12px;color:var(--mut)}.lefts b{font-size:17px}.lefts small{font-size:11px;color:var(--mut)}.lefts .ov b,.lefts .ov small{color:var(--warn)}.lefts .ok b{color:var(--ok)}
@@ -174,6 +175,7 @@ select{-webkit-appearance:none;appearance:none;box-sizing:border-box;padding-rig
 <div class="sech"><h2>身體數據</h2></div>
 <div class="chips" id="chips"></div>
 <div id="hxd" class="hxs"></div>
+<div class="card" id="wtr" style="margin-top:12px"></div>
 <div class="sech"><h2>今天吃了什麼</h2></div>
 <div id="mfail"></div><div id="mqs"></div><div id="meals"></div>
 <div class="card" id="nxt" hidden style="margin-top:12px"></div>
@@ -245,6 +247,10 @@ select{-webkit-appearance:none;appearance:none;box-sizing:border-box;padding-rig
 <div class="callout" id="actsug" style="margin:0 0 10px"></div>
 <label>減重速度<select id="rate"><option value="0.25">溫和（每週約 0.25 公斤）</option><option value="0.5">標準（每週約 0.5 公斤）</option><option value="0.75">積極（每週約 0.75 公斤）</option><option value="auto">依目標日期自動計算</option></select></label>
 <div class="row"><button class="alt sm" id="kreset" hidden>取消熱量微調</button></div>
+<h3 style="margin-top:14px">營養師課程</h3>
+<label><input type="checkbox" id="course" checked>套用減脂課程規則</label>
+<p class="mut" style="font-size:13px;margin:2px 0 8px">每餐澱粉 ≤ 2 份、晚餐 P 餐盤（無澱粉）、紅肉每天 ≤ 2 份、蛋白質一半來自豆製品、初期少吃水果乳品。AI 辨識、配餐和總結都會照這些規則。</p>
+<label>每天喝水目標 ml<input id="wgoal" type="number" inputmode="numeric" placeholder="2000"></label>
 <details style="margin-top:12px"><summary class="mut">自訂目標（留空用建議值）</summary>
 <div class="tm" style="margin-top:8px"><label>熱量 kcal<input id="tk" type="number" inputmode="decimal"></label><label>蛋白質 g<input id="tp" type="number" inputmode="decimal"></label></div>
 <div class="tm"><label>碳水 g<input id="tc" type="number" inputmode="decimal"></label><label>脂肪 g<input id="tf" type="number" inputmode="decimal"></label></div>
@@ -277,7 +283,7 @@ select{-webkit-appearance:none;appearance:none;box-sizing:border-box;padding-rig
 <p class="mut" id="bkl"></p>
 <p class="mut">資料只保留最近 5 年，更早的會自動刪除。</p></details>
 <p class="mut" style="text-align:center;font-size:13px;margin-top:6px">設定改了會自動儲存</p>
-<p class="mut" style="text-align:center;font-size:12px;margin-top:4px">版本 2026.11.29（下一餐建議、熱量分布、三日平衡）　<button class="alt sm" id="obagain" style="min-height:30px;font-size:12px">重看設定引導</button></p>
+<p class="mut" style="text-align:center;font-size:12px;margin-top:4px">版本 2026.11.29-b（營養師課程規則、份數、喝水）　<button class="alt sm" id="obagain" style="min-height:30px;font-size:12px">重看設定引導</button></p>
 <p class="mut" style="text-align:center;font-size:12px;margin:2px 0 0"><span id="otainfo"></span>　<button class="alt sm" id="otachk" style="min-height:30px;font-size:12px">檢查更新</button></p>
 </section>
 </main>
