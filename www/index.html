@@ -201,15 +201,15 @@ select{-webkit-appearance:none;appearance:none;box-sizing:border-box;padding-rig
 <b id="plt" style="display:block;margin-top:16px">每週平均體重</b>
 <p class="mut" style="margin:2px 0 6px">▼ 變輕　▲ 變重</p>
 <div id="wlist"></div></div>
-<div class="card"><b>每天吃得比消耗多還是少？</b>
+<div class="card" id="calcard"><b>每天吃得比消耗多還是少？</b>
 <p id="csum" style="margin:4px 0 6px"></p>
 <svg id="cal" viewBox="0 0 340 206" width="100%" role="img" aria-label="每日熱量差"></svg>
 <p class="mut" style="margin:2px 0">每根柱子一天，數字是差多少大卡；灰點＝缺紀錄。</p>
 <p class="mut" id="crd" style="min-height:1.6em;margin:2px 0"></p></div>
-<div class="card"><b>每日熱量與蛋白質</b>
+<div class="card"><b id="kpt">每日熱量與蛋白質</b>
 <p class="mut" id="kpsum" style="margin:4px 0 6px"></p>
 <svg id="kpc" viewBox="0 0 340 200" width="100%" role="img" aria-label="每日熱量與蛋白質對照"></svg>
-<p class="mut" style="margin:2px 0;font-size:13px">柱＝熱量（左軸，虛線＝熱量目標）；綠線＝蛋白質（右軸，點線＝蛋白質目標）。</p></div>
+<p class="mut" id="kpn" style="margin:2px 0;font-size:13px"></p></div>
 <div class="card"><b>三日滾動平衡</b><div id="bal3" style="margin-top:6px"></div></div>
 <div class="card"><b>營養：最近 7 天 vs 每日目標</b><div id="nut7" style="margin-top:6px"></div></div>
 </section>
@@ -286,7 +286,7 @@ select{-webkit-appearance:none;appearance:none;box-sizing:border-box;padding-rig
 <p class="mut" id="bkl"></p>
 <p class="mut">資料只保留最近 5 年，更早的會自動刪除。</p></details>
 <p class="mut" style="text-align:center;font-size:13px;margin-top:6px">設定改了會自動儲存</p>
-<p class="mut" style="text-align:center;font-size:12px;margin-top:4px">版本 2026.11.29-d（食物份量指南）　<button class="alt sm" id="obagain" style="min-height:30px;font-size:12px">重看設定引導</button></p>
+<p class="mut" style="text-align:center;font-size:12px;margin-top:4px">版本 2026.11.29-e（份數模式，不算熱量）　<button class="alt sm" id="obagain" style="min-height:30px;font-size:12px">重看設定引導</button></p>
 <p class="mut" style="text-align:center;font-size:12px;margin:2px 0 0"><span id="otainfo"></span>　<button class="alt sm" id="otachk" style="min-height:30px;font-size:12px">檢查更新</button></p>
 </section>
 </main>
