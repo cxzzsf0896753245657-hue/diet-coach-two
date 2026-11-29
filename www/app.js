@@ -341,7 +341,7 @@ const COURSE='\n\n使用者正在上營養師的 8 週減脂課程，所有建�
   +'\n- 豆魚蛋肉優先選低脂、中脂；一餐的肉不要超過一個掌心大（約 2–3 份）。'
   +'\n- 每餐澱粉不超過 2 份；晚餐盡量 P 餐盤（無澱粉），還做不到可以先 A+（0.5–1 份）或 A（1–2 份）。勾芡的菜算澱粉（麻婆豆腐約 1 份），蒟蒻不計。'
   +'\n- 初期水果、乳品暫停，一週最多 1–2 次；少吃精緻糖、含糖飲料、餅乾糕點。'
-  +'\n- 紅肉（豬牛羊）每天最多 2 份；蛋白質一半植物性（豆製品每天 4–6 份，如無糖豆漿、豆腐、豆干、生豆包、毛豆）、一半非加工白肉（魚、海鮮、雞，每天 2–4 份）；少吃加工肉、絞肉、罐頭。'
+  +'\n- 豆魚蛋肉每天約 9 份（6–12）。紅肉（豬牛羊）每天最多 2 份；蛋白質一半植物性（豆製品每天 4–6 份，如無糖豆漿、豆腐、豆干、生豆包、毛豆）、一半非加工白肉（魚、海鮮、雞，每天 2–4 份）；少吃加工肉、絞肉、罐頭。'
   +'\n- 少隱藏油脂：清蒸、水煮、少油快炒，油優先選橄欖油。'
   +'\n- 每天喝水至少 2000 ml。進食順序：先喝水、再吃蛋白質、最後吃蔬菜。'
   +'\n- 不要吃得比目標熱量低太多：重點是吃對食物，不是吃愈少愈好。'
@@ -926,7 +926,7 @@ function targets(k){
     const A=mk(pal0),B=exk?mk(palD):A,kcal=B.kcal;
     const mac=(kc,pIn,fIn)=>{let pr=Math.max(Math.round(.8*ref),Math.min(pIn??Math.round(1.6*ref),Math.round(.35*kc/4),Math.round(2*w))),ft=fIn==null?Math.round(.27*kc/9):Math.min(Math.max(fIn,Math.round(.2*kc/9)),Math.round(.3*kc/9)),cb=(kc-pr*4-ft*9)/4;
       if(cb<100){ft=Math.round(.2*kc/9);cb=(kc-pr*4-ft*9)/4}if(cb<100){pr=Math.max(Math.round(.8*ref),Math.floor((kc-400-ft*9)/4));cb=(kc-pr*4-ft*9)/4}return{pr,ft,cb:Math.max(0,Math.round(cb))}};
-    const base=mac(A.kcal),M=exk?mac(kcal,base.pr,base.ft):base;
+    const base=mac(A.kcal,coursePg()),M=exk?mac(kcal,base.pr,base.ft):base;
     r={kcal,p:M.pr,f:M.ft,c:M.cb,fib:Math.min(35,Math.max(25,Math.round(14*kcal/1000))),bmr:Math.round(bmr),tdee:Math.round(B.tdee),pal:palD,deficit:B.deficit,floored:B.floored,floorK,capped,autoNote,rateEff:B.deficit*7/7700,adj:adjv,losing,
        pct:{p:Math.round(M.pr*400/kcal),c:Math.round(M.cb*400/kcal),f:Math.round(M.ft*900/kcal)},auto:true,ex:exk||null,exDelta:exk?kcal-A.kcal:0,usual:A.kcal};
   }
@@ -1107,11 +1107,14 @@ function rebound(){
   return{mon,wm,low,up:+(wm-low).toFixed(1)};
 }
 // 每日、每餐需要的份數：課程開啟時澱粉照課程（早 2、午 2、晚 0）；豆魚蛋肉＝(蛋白質目標 − 澱粉×2 − 蔬菜×1)÷7（代換表裡澱粉 1 份含蛋白質 2g、蔬菜 1g）
+// 課程的豆魚蛋肉：豆製品 4–6、白肉 2–4、紅肉 0–2 份 → 取中間每天 9 份（6–12）；換成蛋白質 g＝9×7＋澱粉 4×2＋蔬菜 5×1＝76g
+const CPD={plant:[4,6],white:[2,4],red:[0,2]},CPD_N=9;
+function coursePg(){return useCourse()?CPD_N*7+4*2+5:undefined}
 const MSL=['早餐','午餐','晚餐'],MSP={早餐:.3,午餐:.35,晚餐:.35},MSV={早餐:1,午餐:2,晚餐:2};
 function svTargets(tg){
   if(!tg?.kcal)return null;const c=useCourse(),veg=5;
-  const s=c?4:Math.max(0,Math.round(((tg.c||0)-veg*5)/15*2)/2),d=Math.max(0,Math.round(((tg.p||0)-s*2-veg)/7*2)/2);
-  const meals={};MSL.forEach(n=>meals[n]={s:c?(n==='晚餐'?0:2):Math.round(s*(n==='午餐'?.4:.3)*2)/2,d:Math.round(d*MSP[n]*2)/2,v:MSV[n]});
+  const s=c?4:Math.max(0,Math.round(((tg.c||0)-veg*5)/15*2)/2),d=c&&!db.p.tp?CPD_N:Math.max(0,Math.round(((tg.p||0)-s*2-veg)/7*2)/2);
+  const meals={};MSL.forEach(n=>meals[n]={s:c?(n==='晚餐'?0:2):Math.round(s*(n==='午餐'?.4:.3)*2)/2,d:c&&!db.p.tp?3:Math.round(d*MSP[n]*2)/2,v:MSV[n]});
   return{day:{s,d,v:veg,o:7,fr:c?0:null,mk:c?0:null},meals};   // 油脂：份量指南每天 3–7 茶匙，取上限
 }
 const mslot=m=>{const s=slotOf(m);return MSL.includes(s)?s:s==='宵夜'?'晚餐':'其他'};
@@ -1121,7 +1124,7 @@ function svTable(k,T){
   const f=x=>Math.round(x*2)/2,cell=(e,t,key,cap)=>{const v=e?f(e[key]):0;if(t==null)return`<td>${e?v:'-'}</td>`;const ov=cap&&v>t,ok=!cap&&e&&v>=t;return`<td class="${ov?'ov':ok?'okc':''}"><b>${e?v:0}</b><span>/${t}</span></td>`};
   const row=(n,t,lbl)=>`<tr><th>${lbl||n}</th>${cell(E[n],t?.s,'s',1)}${cell(E[n],t?.d,'d',0)}${cell(E[n],t?.v,'v',0)}${cell(E[n],t?.o,'o',1)}</tr>`;
   return`<table class="svt"><tr><th></th><th>澱粉</th><th>豆魚蛋肉</th><th>蔬菜</th><th>油脂</th></tr>${MSL.map(n=>row(n,T.meals[n],n==='晚餐'&&T.meals[n].s===0?'晚餐 P':n)).join('')}${E['其他']?row('其他',null,'點心'):''}<tr class="tot">${row('今天',T.day).slice(4)}</table>`
-    +`<p class="mut" style="font-size:12px;margin:4px 2px 0">已吃／需要（份）。${useCourse()?'澱粉照課程：每餐 ≤ 2 份、晚餐 P 餐盤；水果、乳品初期 0 份。':'澱粉依每日碳水目標換算。'}豆魚蛋肉依蛋白質目標換算；蔬菜每天 5 份、每餐至少 1 份；油脂（烹調油、醬料、堅果）每天 3–7 茶匙。<button type="button" class="lnk" id="pgopen" style="font-size:12px">一份是多少？</button>${d.meals.some(m=>m.ai&&!m.ai.sv)?'有些餐點沒有份數資料（舊紀錄），沒算進去。':''}</p>`;
+    +`<p class="mut" style="font-size:12px;margin:4px 2px 0">已吃／需要（份）。${useCourse()?'澱粉照課程：每餐 ≤ 2 份、晚餐 P 餐盤；水果、乳品初期 0 份。':'澱粉依每日碳水目標換算。'}${useCourse()&&!db.p.tp?'豆魚蛋肉照課程：豆製品 4–6、白肉 2–4、紅肉最多 2（每天約 9 份，範圍 6–12）':'豆魚蛋肉依蛋白質目標換算'}；蔬菜每天 5 份、每餐至少 1 份；油脂（烹調油、醬料、堅果）每天 3–7 茶匙。<button type="button" class="lnk" id="pgopen" style="font-size:12px">一份是多少？</button>${d.meals.some(m=>m.ai&&!m.ai.sv)?'有些餐點沒有份數資料（舊紀錄），沒算進去。':''}</p>`;
 }
 function svTgLine(){const T=svTargets(targets());if(!T)return'';return`\n每日份數目標：澱粉${T.day.s}份、豆魚蛋肉${T.day.d}份、蔬菜${T.day.v}份${T.day.fr===0?'、水果0份、乳品0份':''}；每餐：${MSL.map(n=>`${n}澱粉${T.meals[n].s}/豆魚蛋肉${T.meals[n].d}/蔬菜${T.meals[n].v}`).join('，')}。`}
 function courseHtml(k){
@@ -1139,7 +1142,7 @@ function courseHtml(k){
   if(v.fr+v.mk>0){const mon=addD(k,-((new Date(k+'T00:00').getDay()+6)%7));let c=0;for(let x=mon;x<=k;x=addD(x,1)){const s2=svDay(db.days[x]).v;if(s2.fr+s2.mk>0)c++}
     W.push(`今天有水果／乳品 ${v.fr+v.mk} 份；初期一週最多 1–2 次，這週第 ${c} 天。`)}
   if(v.d>=4&&v.plant<v.d*.3)W.push(`豆魚蛋肉 ${v.d} 份裡豆製品只有 ${v.plant} 份，建議一半來自豆製品（每天 4–6 份）。`);
-  return`<div class="crs"><b>每日每餐需要的份數</b>${svTable(k,T)}${n?`<div class="svs">豆魚蛋肉來源：豆 ${v.plant}・白肉 ${v.white}・紅肉 ${v.red+v.proc}・蛋 ${v.egg} 份</div>`:''}`
+  return`<div class="crs"><b>每日每餐需要的份數</b>${svTable(k,T)}${n?`<div class="svs">豆魚蛋肉來源（已吃／課程建議）：豆製品 <b class="${v.plant>=CPD.plant[0]?'okt':''}">${v.plant}</b>/4–6・白肉 <b>${v.white}</b>/2–4・紅肉加工肉 <b class="${v.red+v.proc>2?'ovt':''}">${v.red+v.proc}</b>/≤2・蛋 ${v.egg} 份</div>`:''}`
     +(W.length?`<ul>${W.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:n?'<p class="mut" style="margin:4px 0 0;font-size:13px">目前都符合課程規則。</p>':'')+'</div>';
 }
 // 食物份量指南（課程 App 的份量指南，重點整理）
