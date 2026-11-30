@@ -1188,6 +1188,68 @@ function renderWater(){
 document.addEventListener('click',e=>{const b=e.target.closest('[data-wa]');if(!b)return;const d=day(today()),g=db.p.wgoal||2000,was=d.water||0;
   d.water=Math.max(0,was+(+b.dataset.wa));if(!d.water)delete d.water;save();renderWater();if(was<g&&(d.water||0)>=g)toast(`今天喝水達標 ${g} ml`)});
 
+// ======================= 下一餐份數建議與代換（不用 AI） =======================
+// 每 1 份的份量（食物份量指南＋課程筆記）。q×份數＝份量；g＝每份大約重量
+const EXCH={
+  d:[{n:'嫩豆腐',q:.5,u:'盒',src:'豆'},{n:'無糖豆漿',q:190,u:'ml',src:'豆'},{n:'五香豆干',q:2,u:'塊',src:'豆'},{n:'板豆腐',q:.25,u:'盒',src:'豆'},{n:'毛豆仁',q:50,u:'g',src:'豆'},{n:'生豆包',q:2/3,u:'片',src:'豆'},
+     {n:'雞蛋',q:1,u:'顆',src:'蛋'},{n:'雞胸肉',q:1/3,u:'片',g:30,src:'白肉'},{n:'白肉魚片',q:.25,u:'掌',g:35,src:'白肉'},{n:'蝦仁',q:6,u:'隻',src:'白肉'},{n:'小雞腿',q:.5,u:'支',src:'白肉'},{n:'鮭魚',q:.2,u:'片',g:35,src:'白肉'},{n:'蛤蜊',q:12,u:'個',src:'白肉'},{n:'豬牛瘦肉',q:.25,u:'掌',g:35,src:'紅肉'}],
+  s:[{n:'糙米飯',q:.25,u:'碗',g:40},{n:'地瓜',q:55,u:'g'},{n:'南瓜',q:85,u:'g'},{n:'馬鈴薯',q:90,u:'g'},{n:'玉米',q:6,u:'公分'},{n:'燕麥片',q:3,u:'湯匙'},{n:'全麥薄吐司',q:1,u:'片'},{n:'山藥',q:80,u:'g'},{n:'饅頭',q:.25,u:'個'},{n:'麵（熟）',q:60,u:'g'}],
+  v:[{n:'葉菜（熟）',q:.5,u:'碗'},{n:'菇類',q:1,u:'碗'},{n:'瓜類',q:1,u:'碗'},{n:'筍類、蘿蔔',q:1,u:'碗'},{n:'大番茄',q:1,u:'顆'},{n:'生菜',q:100,u:'g'}],
+  o:[{n:'烹調油',q:1,u:'茶匙'},{n:'腰果或杏仁果',q:5,u:'粒'},{n:'開心果',q:15,u:'粒'},{n:'核桃',q:2,u:'粒'},{n:'酪梨',q:.25,u:'顆'}]};
+const half=x=>Math.round(x*2)/2,clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+function fr(x){if(x>=100)return String(Math.round(x/10)*10);if(x>=10)return String(Math.round(x));const w=Math.floor(x+.02),r=x-w;if(r<.06)return String(w);const F=[[.2,'1/5'],[.25,'1/4'],[1/3,'1/3'],[.5,'1/2'],[2/3,'2/3'],[.75,'3/4']],m=F.reduce((a,b)=>Math.abs(b[0]-r)<Math.abs(a[0]-r)?b:a)[1];return w?`${w} 又 ${m}`:m}
+const amt=(it,n)=>`${it.n} ${fr(it.q*n)} ${it.u}${it.g?`（約 ${Math.round(it.g*n)}g）`:''}`;
+// 最近 14 天吃過的食物名稱：代換清單先放你常吃的
+function recentNames(){const c={};for(let i=0;i<14;i++)(db.days[addD(today(),-i)]?.meals||[]).forEach(m=>(m.ai?.parts||[]).forEach(q=>{c[q.n]=(c[q.n]||0)+1}));return c}
+const favScore=(it,R)=>Object.entries(R).reduce((a,[n,c])=>a+(n.includes(it.n.replace(/（.*/,'').slice(0,2))?c:0),0);
+function mealRec(){
+  const k=today(),T=svTargets(targets(k));if(!T)return null;
+  const d=day(k),{v}=svDay(d),ns=nextSlot(),snack=ns==='下午點心'||ns==='宵夜',slot=snack?ns:ns,cm=useCourse();
+  const mains=MSL.slice(MSL.indexOf(snack?'晚餐':slot)),n=mains.length,left=f=>Math.max(0,(T.day[f]||0)-(v[f]||0));
+  // 前 3 天（不含今天）的平均份數
+  const R3=[1,2,3].map(i=>svDay(db.days[addD(k,-i)])).filter(x=>x.n),r3=R3.length>=2?Object.fromEntries(['s','d','v','plant','red','proc','hiF'].map(f=>[f,avg(R3.map(x=>x.v[f]||0))])):null;
+  const notes=[];let S,D,V;
+  if(snack){S=0;D=clamp(half(Math.min(2,left('d'))),0,2);V=1}
+  else{
+    S=cm&&slot==='晚餐'?0:Math.min(T.meals[slot].s,Math.max(0,starchLim(k,T,v)-v.s));
+    D=clamp(half(left('d')/n),2,4);
+    V=clamp(Math.max(T.meals[slot].v,Math.ceil(left('v')/n)),1,3);
+  }
+  if(r3&&r3.v<T.day.v-1&&V<(slot==='早餐'?2:3)&&!snack){V+=1;notes.push(`前 3 天蔬菜平均 ${half(r3.v)} 份，這餐多加 1 份。`)}
+  if(r3&&r3.d<T.day.d-2)notes.push(`前 3 天豆魚蛋肉平均 ${half(r3.d)} 份，比目標少，這餐的蛋白質先吃。`);
+  if(!snack&&S===0&&slot!=='晚餐'&&cm)notes.push(`今天的澱粉已經用完（上限 ${starchLim(k,T,v)} 份），這餐無澱粉。`);
+  if(r3&&r3.s>T.day.s+.5)notes.push(`前 3 天澱粉平均 ${half(r3.s)} 份，超過每天 ${T.day.s} 份。`);
+  const plantFirst=v.plant<2||(r3&&r3.plant<4),noRed=v.red+v.proc>=2||(r3&&r3.red+r3.proc>=2);
+  if(plantFirst&&r3&&r3.plant<4)notes.push(`前 3 天豆製品平均 ${half(r3.plant)} 份（課程建議每天 4–6），這餐先用豆製品。`);
+  if(r3&&r3.hiF>0)notes.push('最近有吃到高脂肉，這餐選低脂、中脂。');
+  return{slot,snack,s:S,d:D,v:V,o:snack?0:1,notes,plantFirst,noRed};
+}
+// 份數 → 具體吃法
+function recCombo(rec){
+  const R=recentNames(),fav=(list,f)=>list.filter(f).sort((a,b)=>favScore(b,R)-favScore(a,R)),C={};
+  // 豆魚蛋肉：早餐蛋＋豆漿；午晚餐豆製品＋白肉，一餐的肉不超過 3 份
+  let left=rec.d;const parts=[];
+  if(rec.d>0){
+    if(rec.slot==='早餐'){parts.push([EXCH.d.find(x=>x.n==='雞蛋'),Math.min(1,left)]);left-=1;if(left>0)parts.push([EXCH.d.find(x=>x.n==='無糖豆漿'),left]);}
+    else if(rec.snack){parts.push([EXCH.d.find(x=>x.n==='無糖豆漿'),left])}
+    else{const pl=fav(EXCH.d,x=>x.src==='豆'&&['嫩豆腐','五香豆干','生豆包','板豆腐'].includes(x.n))[0],meat=fav(EXCH.d,x=>x.src==='白肉'&&x.g)[0]||EXCH.d.find(x=>x.n==='雞胸肉');
+      const p=Math.max(rec.plantFirst?2:1,left-3);parts.push([pl,Math.min(left,p)]);left-=Math.min(left,p);if(left>0)parts.push([meat,left])}
+    C.d=parts.filter(x=>x[1]>0).map(([it,q])=>amt(it,q)).join('＋');
+  }
+  if(rec.s>0){const a=fav(EXCH.s,x=>['糙米飯','地瓜','南瓜','燕麥片','全麥薄吐司','馬鈴薯'].includes(x.n));C.s=`${amt(rec.slot==='早餐'?EXCH.s.find(x=>x.n==='全麥薄吐司'):a[0],rec.s)}，或 ${amt(a[1]||EXCH.s[1],rec.s)}`}
+  if(rec.v>0){const L=EXCH.v[0],M=EXCH.v[1];C.v=rec.v<=2?amt(L,rec.v):`${amt(L,2)}＋${amt(M,rec.v-2)}`}
+  C.o=rec.o?'烹調油 1 茶匙以內（清蒸、水煮、少油炒）':'';
+  return C;
+}
+function swapList(f,rec){const R=recentNames();let L=EXCH[f];if(f==='d'&&rec.noRed)L=L.filter(x=>x.src!=='紅肉');return[...L].sort((a,b)=>favScore(b,R)-favScore(a,R)).map(it=>amt(it,1))}
+function recHtml(){
+  const rec=mealRec();if(!rec)return'';const C=recCombo(rec),row=(f,l,n,txt,cap)=>`<div class="rcr"><div class="rch"><b>${l}</b><span>${cap&&n>0?'最多 ':''}${n} 份</span></div>${txt?`<div class="rcc">${n>0?'例如：':''}${esc(txt)}</div>`:''}${n>0||f==='o'?`<details class="rcd"><summary>1 份可以換成</summary><p>${swapList(f,rec).map(esc).join('・')}</p></details>`:''}</div>`;
+  return`<div class="rec"><b>下一餐建議：${esc(rec.slot)}</b>${rec.slot==='晚餐'&&useCourse()?'<span class="mut" style="font-size:13px">（P 餐盤）</span>':''}`
+    +row('d','豆魚蛋肉',rec.d,C.d)+row('v','蔬菜',rec.v,C.v)+(rec.s>0||!rec.snack?row('s','澱粉',rec.s,rec.s>0?C.s:'這餐無澱粉',1):'')+(rec.o?row('o','油脂',rec.o,C.o,1):'')
+    +(rec.notes.length?`<ul class="rcn">${rec.notes.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'')
+    +'<p class="mut" style="font-size:12px;margin:6px 2px 0">依今天已吃的份數和前 3 天的紀錄算的；份量照食物份量指南（肉 1 份約 1/4 掌、生重 35g）。</p></div>';
+}
+
 // ======================= 今日熱量分布、剩餘額度、下一餐建議 =======================
 const SLOTS=[['早餐','var(--warn)'],['午餐','var(--ac)'],['下午','#9a7fc0'],['晚餐','var(--ok)'],['宵夜','#5f86b0'],['點心','#c07a9a']];
 const slotOf=m=>isSnack(m)?'點心':(m.t||'12:00')<'10:30'?'早餐':m.t<'14:30'?'午餐':m.t<'17:00'?'下午':m.t<'21:00'?'晚餐':'宵夜';
@@ -1223,6 +1285,7 @@ function renderNxt(){
   h+=`<div class="lefts">${box('熱量',L.k,'大卡')}${box('蛋白質',L.p,'g',1)}${box('碳水',L.c,'g')}${box('脂肪上限',L.f,'g')}</div>`;
   const hint=useCourse()&&nextSlot()==='晚餐'&&L.k>0?'晚餐建議 P 餐盤：無澱粉，以豆製品、白肉和蔬菜為主。':L.k<=0?'今天熱量已達目標，下一餐選低熱量、高蛋白、多蔬菜就好，不用刻意不吃。':L.c!=null&&L.c<tg.c*.2?'碳水已經吃夠了，下一餐建議無澱粉、純蛋白、高纖蔬菜。':L.f!=null&&L.f<8?'脂肪快到上限，下一餐避開油炸、勾芡和濃醬。':L.p!=null&&L.p>25?`蛋白質還差 ${L.p}g，下一餐優先補蛋白質。`:'';
   if(hint)h+=`<p style="margin:8px 2px 0;font-size:14px">${hint}</p>`;}
+  h+=recHtml();
   const nx=d.nx;
   if(nx?.opts?.length){
     const stale=nx.n!=null?nx.n!==d.meals.length:Math.round(t.kcal)!==nx.eaten;
@@ -1245,7 +1308,7 @@ async function planNext(){
     +`\n剩餘額度：熱量 ${L.k} 大卡、蛋白質還差 ${Math.max(0,L.p??0)}g、碳水還能 ${L.c??'-'}g、脂肪還能 ${L.f??'-'}g。`
     +(after?'\n這餐之後還有正餐，這餐用掉剩餘熱量的一半左右就好。':'\n這是今天最後一餐，盡量補齊蛋白質與纖維，熱量不要超過剩餘額度。'))
     +(()=>{const T=svTargets(tg),ms=slot==='早餐'||slot==='午餐'?slot:slot==='晚餐'||slot==='宵夜'?'晚餐':null,{v}=svDay(d);if(!T)return'';
-      return`\n今天份數：已吃澱粉${v.s}/${T.day.s}份、豆魚蛋肉${v.d}/${T.day.d}份、蔬菜${v.v}/${T.day.v}份。`+(ms?`這餐（${ms}）的份數目標：澱粉${T.meals[ms].s}份、豆魚蛋肉約${T.meals[ms].d}份、蔬菜約${T.meals[ms].v}份。`:'這是點心，份量小，以補不足的豆魚蛋肉或蔬菜為主。')})()
+      const R=mealRec();return`\n今天份數：已吃澱粉${v.s}/${T.day.s}份、豆魚蛋肉${v.d}/${T.day.d}份、蔬菜${v.v}/${T.day.v}份。`+(R?`\n這餐請照這個份數配（依今天和前 3 天的紀錄算的）：澱粉${R.s}份、豆魚蛋肉${R.d}份、蔬菜${R.v}份、油脂最多${R.o}份。${R.notes.join('')}${R.plantFirst?'豆魚蛋肉優先用豆製品。':''}${R.noRed?'這餐不要紅肉。':''}每個方案的份數要接近這個目標，並在 why 寫出各類份數。`:'')})()
     +(!cm&&nxtRules(L,tg).length?`\n特別規則：${nxtRules(L,tg).join('；')}。`:'')
     +(useCourse()?`\n今天已吃的份數：${svLine(d)||'（沒有份數資料）'}${rebound()?'\n今天是假日後體重回升的低碳日：整天澱粉 0–2 份。':''}${slot==='晚餐'||slot==='宵夜'?'\n這是晚餐：請配成 P 餐盤（無澱粉）。':'\n這餐澱粉不超過 2 份。'}`:'')
     +(fs?`\n我常吃的食物（可以優先用，數字以此為準）：${fs}`:'')
