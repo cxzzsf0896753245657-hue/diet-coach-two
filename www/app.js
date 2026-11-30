@@ -1202,27 +1202,47 @@ const amt=(it,n)=>`${it.n} ${fr(it.q*n)} ${it.u}${it.g?`（約 ${Math.round(it.g
 // 最近 14 天吃過的食物名稱：代換清單先放你常吃的
 function recentNames(){const c={};for(let i=0;i<14;i++)(db.days[addD(today(),-i)]?.meals||[]).forEach(m=>(m.ai?.parts||[]).forEach(q=>{c[q.n]=(c[q.n]||0)+1}));return c}
 const favScore=(it,R)=>Object.entries(R).reduce((a,[n,c])=>a+(n.includes(it.n.replace(/（.*/,'').slice(0,2))?c:0),0);
+// 下一餐份數：先照這一餐的餐盤規劃（svTargets 的每餐份數），再依今天前面幾餐比規劃多吃或少吃的份數調整，最後參考前 3 天
 function mealRec(){
   const k=today(),T=svTargets(targets(k));if(!T)return null;
-  const d=day(k),{v}=svDay(d),ns=nextSlot(),snack=ns==='下午點心'||ns==='宵夜',slot=snack?ns:ns,cm=useCourse();
-  const mains=MSL.slice(MSL.indexOf(snack?'晚餐':slot)),n=mains.length,left=f=>Math.max(0,(T.day[f]||0)-(v[f]||0));
-  // 前 3 天（不含今天）的平均份數
+  const d=day(k),{v}=svDay(d),cm=useCourse();let ns=nextSlot();
+  // 這個時段的正餐已經記了，就往下一餐看
+  const eatenSlot=n=>d.meals.some(m=>m.ai&&!isSnack(m)&&mslot(m)===n);
+  if(MSL.includes(ns)&&eatenSlot(ns))ns=ns==='晚餐'?'宵夜':MSL[MSL.indexOf(ns)+1];
+  if(ns==='下午點心'&&eatenSlot('晚餐'))ns='宵夜';
+  const late=ns==='宵夜',slot=ns==='下午點心'?'晚餐':late?'宵夜':ns;
   const R3=[1,2,3].map(i=>svDay(db.days[addD(k,-i)])).filter(x=>x.n),r3=R3.length>=2?Object.fromEntries(['s','d','v','plant','red','proc','hiF'].map(f=>[f,avg(R3.map(x=>x.v[f]||0))])):null;
-  const notes=[];let S,D,V;
-  if(snack){S=0;D=clamp(half(Math.min(2,left('d'))),0,2);V=1}
-  else{
-    S=cm&&slot==='晚餐'?0:Math.min(T.meals[slot].s,Math.max(0,starchLim(k,T,v)-v.s));
-    D=clamp(half(left('d')/n),2,4);
-    V=clamp(Math.max(T.meals[slot].v,Math.ceil(left('v')/n)),1,3);
+  const notes=[],adj={s:0,d:0,v:0};let base,S,D,V;
+  if(late){ // 宵夜：今天的餐盤已經結束，只在還差很多時補一點
+    base={s:0,d:0,v:0};const dd=T.day.d-v.d,vv=T.day.v-v.v;
+    S=0;D=dd>=2?Math.min(2,half(dd)):0;V=vv>=2?1:0;if(D||V)notes.push('今天的三餐已經結束，這是補不足的小份量；不餓可以不吃。');else notes.push('今天的份數差不多了，不餓就不用再吃。');
+  }else{
+    base=T.meals[slot];const idx=MSL.indexOf(slot),done=MSL.slice(0,idx),rest=MSL.length-idx;
+    // 前面幾餐「應該吃」的份數
+    const exp={s:0,d:0,v:0};done.forEach(n=>['s','d','v'].forEach(f=>exp[f]+=T.meals[n][f]));
+    const diff=f=>v[f]-exp[f];   // ＋多吃、－少吃
+    // 豆魚蛋肉：少吃或多吃的份數平均分到剩下的正餐
+    if(Math.abs(diff('d'))>=.5)adj.d=half(-diff('d')/rest);
+    D=clamp(base.d+adj.d,1,4);const capD=D!==base.d+adj.d;adj.d=D-base.d;
+    if(Math.abs(diff('d'))>=.5&&adj.d)notes.push(diff('d')<0?`前面少吃了豆魚蛋肉 ${-diff('d')} 份，這餐加 ${adj.d} 份${capD?'（一餐最多 4 份，剩下的不用硬補）':rest>1?'，其他分到之後的正餐':''}。`:`前面多吃了豆魚蛋肉 ${diff('d')} 份，這餐少 ${-adj.d} 份。`);
+    // 蔬菜：少吃的平均補到剩下的正餐（多吃不用扣）
+    if(diff('v')<=-1)adj.v=Math.ceil(-diff('v')/rest);const vShort=diff('v')<=-1?-diff('v'):0;
+    // 澱粉：多吃的從這餐扣（少吃不用補），也不超過今天剩下的額度（喝了乳品會先扣）
+    const lim=starchLim(k,T,v),room=Math.max(0,lim-v.s);
+    if(diff('s')>=.5){adj.s=-Math.min(base.s,diff('s'));notes.push(`前面多吃了澱粉 ${diff('s')} 份，這餐少 ${-adj.s} 份。`)}
+    S=Math.max(0,Math.min(base.s+adj.s,room));if(S<base.s+adj.s){adj.s=S-base.s;if(v.mk)notes.push(`今天有乳品 ${v.mk} 份，澱粉 1：1 扣掉。`)}
+    // 前 3 天的趨勢
+    const r3v=r3&&r3.v<T.day.v-1&&adj.v<1;if(r3v)adj.v+=1;
+    V=clamp(base.v+adj.v,1,slot==='早餐'?2:3);adj.v=V-base.v;
+    if(vShort&&adj.v)notes.push(`前面少吃了蔬菜 ${vShort} 份，這餐加 ${adj.v} 份${adj.v<vShort?'（一餐最多 3 份）':''}。`);
+    else if(r3v&&adj.v)notes.push(`前 3 天蔬菜平均 ${half(r3.v)} 份，這餐多加 1 份。`);
+    if(r3&&r3.s>T.day.s+.5)notes.push(`前 3 天澱粉平均 ${half(r3.s)} 份，超過每天 ${T.day.s} 份，澱粉盡量吃少一點。`);
   }
-  if(r3&&r3.v<T.day.v-1&&V<(slot==='早餐'?2:3)&&!snack){V+=1;notes.push(`前 3 天蔬菜平均 ${half(r3.v)} 份，這餐多加 1 份。`)}
-  if(r3&&r3.d<T.day.d-2)notes.push(`前 3 天豆魚蛋肉平均 ${half(r3.d)} 份，比目標少，這餐的蛋白質先吃。`);
-  if(!snack&&S===0&&slot!=='晚餐'&&cm)notes.push(`今天的澱粉已經用完（上限 ${starchLim(k,T,v)} 份），這餐無澱粉。`);
-  if(r3&&r3.s>T.day.s+.5)notes.push(`前 3 天澱粉平均 ${half(r3.s)} 份，超過每天 ${T.day.s} 份。`);
+  if(r3&&r3.d<T.day.d-2&&!late)notes.push(`前 3 天豆魚蛋肉平均 ${half(r3.d)} 份，比目標 ${T.day.d} 份少，這餐的蛋白質先吃。`);
   const plantFirst=v.plant<2||(r3&&r3.plant<4),noRed=v.red+v.proc>=2||(r3&&r3.red+r3.proc>=2);
-  if(plantFirst&&r3&&r3.plant<4)notes.push(`前 3 天豆製品平均 ${half(r3.plant)} 份（課程建議每天 4–6），這餐先用豆製品。`);
-  if(r3&&r3.hiF>0)notes.push('最近有吃到高脂肉，這餐選低脂、中脂。');
-  return{slot,snack,s:S,d:D,v:V,o:snack?0:1,notes,plantFirst,noRed};
+  if(plantFirst&&r3&&r3.plant<4&&!late)notes.push(`前 3 天豆製品平均 ${half(r3.plant)} 份（課程建議每天 4–6），這餐先用豆製品。`);
+  if(r3&&r3.hiF>0&&!late)notes.push('最近有吃到高脂肉，這餐選低脂、中脂。');
+  return{slot,snack:late,base,adj,s:S,d:D,v:V,o:late?0:1,notes,plantFirst,noRed,ahead:ns==='下午點心'};
 }
 // 份數 → 具體吃法
 function recCombo(rec){
@@ -1243,11 +1263,11 @@ function recCombo(rec){
 }
 function swapList(f,rec){const R=recentNames();let L=EXCH[f];if(f==='d'&&rec.noRed)L=L.filter(x=>x.src!=='紅肉');return[...L].sort((a,b)=>favScore(b,R)-favScore(a,R)).map(it=>amt(it,1))}
 function recHtml(){
-  const rec=mealRec();if(!rec)return'';const C=recCombo(rec),row=(f,l,n,txt,cap)=>`<div class="rcr"><div class="rch"><b>${l}</b><span>${cap&&n>0?'最多 ':''}${n} 份</span></div>${txt?`<div class="rcc">${n>0?'例如：':''}${esc(txt)}</div>`:''}${n>0||f==='o'?`<details class="rcd"><summary>1 份可以換成</summary><p>${swapList(f,rec).map(esc).join('・')}</p></details>`:''}</div>`;
-  return`<div class="rec"><b>下一餐建議：${esc(rec.slot)}</b>${rec.slot==='晚餐'&&useCourse()?'<span class="mut" style="font-size:13px">（P 餐盤）</span>':''}`
-    +row('d','豆魚蛋肉',rec.d,C.d)+row('v','蔬菜',rec.v,C.v)+(rec.s>0||!rec.snack?row('s','澱粉',rec.s,rec.s>0?C.s:'這餐無澱粉',1):'')+(rec.o?row('o','油脂',rec.o,C.o,1):'')
+  const rec=mealRec();if(!rec)return'';const C=recCombo(rec),pl=f=>rec.snack||rec.base[f]==null?'':rec.adj[f]?`<small class="mut" style="font-weight:500">餐盤 ${rec.base[f]} ${rec.adj[f]>0?'＋':'－'}${Math.abs(rec.adj[f])}　</small>`:'<small class="mut" style="font-weight:500">照餐盤　</small>',row=(f,l,n,txt,cap)=>`<div class="rcr"><div class="rch"><b>${l}</b><span>${pl(f)}${cap&&n>0?'最多 ':''}${n} 份</span></div>${txt?`<div class="rcc">${n>0?'例如：':''}${esc(txt)}</div>`:''}${n>0||f==='o'?`<details class="rcd"><summary>1 份可以換成</summary><p>${swapList(f,rec).map(esc).join('・')}</p></details>`:''}</div>`;
+  return`<div class="rec"><b>下一餐建議：${esc(rec.slot)}</b>${rec.slot==='晚餐'&&useCourse()?'<span class="mut" style="font-size:13px">（P 餐盤）</span>':''}${rec.ahead?'<div class="mut" style="font-size:13px">下午先看晚餐；餓的話點心選無糖豆漿或茶葉蛋，晚餐的豆魚蛋肉就少 1 份。</div>':''}`
+    +(rec.snack&&!rec.d?'':row('d','豆魚蛋肉',rec.d,C.d))+(rec.snack&&!rec.v?'':row('v','蔬菜',rec.v,C.v))+(rec.snack?'':row('s','澱粉',rec.s,rec.s>0?C.s:'這餐無澱粉',1))+(rec.o?row('o','油脂',rec.o,C.o,1):'')
     +(rec.notes.length?`<ul class="rcn">${rec.notes.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'')
-    +'<p class="mut" style="font-size:12px;margin:6px 2px 0">依今天已吃的份數和前 3 天的紀錄算的；份量照食物份量指南（肉 1 份約 1/4 掌、生重 35g）。</p></div>';
+    +'<p class="mut" style="font-size:12px;margin:6px 2px 0">先照這一餐的餐盤規劃，再依今天前面幾餐多吃或少吃的份數、前 3 天的紀錄調整；份量照食物份量指南（肉 1 份約 1/4 掌、生重 35g）。</p></div>';
 }
 
 // ======================= 今日熱量分布、剩餘額度、下一餐建議 =======================
@@ -1308,7 +1328,7 @@ async function planNext(){
     +`\n剩餘額度：熱量 ${L.k} 大卡、蛋白質還差 ${Math.max(0,L.p??0)}g、碳水還能 ${L.c??'-'}g、脂肪還能 ${L.f??'-'}g。`
     +(after?'\n這餐之後還有正餐，這餐用掉剩餘熱量的一半左右就好。':'\n這是今天最後一餐，盡量補齊蛋白質與纖維，熱量不要超過剩餘額度。'))
     +(()=>{const T=svTargets(tg),ms=slot==='早餐'||slot==='午餐'?slot:slot==='晚餐'||slot==='宵夜'?'晚餐':null,{v}=svDay(d);if(!T)return'';
-      const R=mealRec();return`\n今天份數：已吃澱粉${v.s}/${T.day.s}份、豆魚蛋肉${v.d}/${T.day.d}份、蔬菜${v.v}/${T.day.v}份。`+(R?`\n這餐請照這個份數配（依今天和前 3 天的紀錄算的）：澱粉${R.s}份、豆魚蛋肉${R.d}份、蔬菜${R.v}份、油脂最多${R.o}份。${R.notes.join('')}${R.plantFirst?'豆魚蛋肉優先用豆製品。':''}${R.noRed?'這餐不要紅肉。':''}每個方案的份數要接近這個目標，並在 why 寫出各類份數。`:'')})()
+      const R=mealRec();return`\n今天份數：已吃澱粉${v.s}/${T.day.s}份、豆魚蛋肉${v.d}/${T.day.d}份、蔬菜${v.v}/${T.day.v}份。`+(R?`\n這餐請照這個份數配（先照餐盤規劃，再依今天前面幾餐與前 3 天調整）：澱粉${R.s}份、豆魚蛋肉${R.d}份、蔬菜${R.v}份、油脂最多${R.o}份。${R.notes.join('')}${R.plantFirst?'豆魚蛋肉優先用豆製品。':''}${R.noRed?'這餐不要紅肉。':''}每個方案的份數要接近這個目標，並在 why 寫出各類份數。`:'')})()
     +(!cm&&nxtRules(L,tg).length?`\n特別規則：${nxtRules(L,tg).join('；')}。`:'')
     +(useCourse()?`\n今天已吃的份數：${svLine(d)||'（沒有份數資料）'}${rebound()?'\n今天是假日後體重回升的低碳日：整天澱粉 0–2 份。':''}${slot==='晚餐'||slot==='宵夜'?'\n這是晚餐：請配成 P 餐盤（無澱粉）。':'\n這餐澱粉不超過 2 份。'}`:'')
     +(fs?`\n我常吃的食物（可以優先用，數字以此為準）：${fs}`:'')
