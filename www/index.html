@@ -106,6 +106,15 @@ dialog.drag{transition:none!important;animation:none}dialog::before{content:'';d
 #otabar{position:fixed;left:16px;right:16px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:98;background:var(--ac);color:#fff;padding:8px 8px 8px 16px;min-height:46px;border-radius:16px;display:flex;align-items:center;gap:10px;font-size:14px;max-width:528px;margin:0 auto;box-shadow:0 6px 20px rgba(0,0,0,.2)}#otabar span{flex:1}#otabar button{background:#fff;color:var(--ac);min-height:34px;padding:0 14px;font-size:14px}#otabar .x{background:transparent;color:#fff;padding:0 8px}
 .tag.ok{background:var(--tint);color:var(--ok)}.svs .okt{color:var(--ok)}.svs .ovt{color:var(--warn)}
 .rec{border:1px solid var(--ln);border-radius:16px;padding:10px 12px;margin-top:10px}.rcr{padding:8px 0;border-bottom:1px solid var(--ln)}.rcr:last-of-type{border-bottom:0}.rch{display:flex;justify-content:space-between;align-items:baseline}.rch span{font-weight:700;color:var(--ac)}.rcc{font-size:14px;margin-top:2px}.rcd summary{font-size:13px;color:var(--mut);cursor:pointer;margin-top:4px}.rcd p{font-size:13px;margin:4px 0 0;line-height:1.6}.rcn{margin:6px 0 0;padding-left:18px;font-size:13px}
+.htabs{display:flex;gap:6px;margin-bottom:12px}.htabs button{flex:1;min-height:36px;padding:0 4px;border-radius:999px;background:var(--tint);color:var(--mut);font-size:14px;border:0}.htabs button.on{background:var(--ac);color:#fff;font-weight:700}
+.htop{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:14px;margin-bottom:6px}.htop .mut{font-size:13px}.wbtn{display:flex;gap:4px}.wbtn button{min-height:30px;padding:0 10px;font-size:13px}
+.ptag{display:inline-block;background:color-mix(in srgb,#e8737a 22%,var(--card));color:var(--ink);font-weight:700;font-size:13px;padding:3px 10px;border-radius:8px;margin-left:6px}.htop .ptag{margin-left:0}
+.cgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 10px;margin-top:12px}.ct{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px}
+.ci{width:40px;height:40px;border-radius:50%;color:#fff;display:grid;place-items:center;font-weight:700;font-size:16px}.cx{position:absolute;top:-4px;left:calc(50% + 10px);width:18px;height:18px;border-radius:50%;background:#d93a3a;color:#fff;font-style:normal;font-size:12px;font-weight:700;display:grid;place-items:center}
+.cl{font-size:13px;color:var(--mut)}.ct b{font-size:17px}.ct b small{font-size:13px;color:var(--mut);font-weight:500}.ct b.ovt{color:var(--warn)}.cb{width:100%;height:6px;border-radius:3px;background:var(--tint);overflow:hidden}.cb i{display:block;height:100%;border-radius:3px}
+.csub{font-size:11px;color:var(--mut);margin-top:2px}.csub .ovt{color:var(--warn)}
+.ct .csub b{font-size:12px}#hero .cl,#hero .csub,#hero .htop .mut,#hero .ct b small{color:rgba(255,255,255,.78)}#hero .cb{background:rgba(255,255,255,.22)}#hero .ct b.ovt,#hero .csub .ovt{color:#ffc4b8}#hero .htabs button:not(.on){background:rgba(255,255,255,.88)}
+.plt input,.plt select{width:100%;min-height:34px;padding:2px 4px;font-size:14px;text-align:center}.plt th,.plt td{padding:4px 2px}
 .pgt{width:100%;border-collapse:collapse;font-size:14px;margin:4px 0 8px}.pgt td{padding:8px 4px;border-bottom:1px solid var(--ln);vertical-align:top;text-align:left;line-height:1.55}.pgt td:first-child{width:84px;white-space:nowrap}.pgt td:first-child span{font-size:12px;white-space:normal}
 .svt{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}.svt th,.svt td{padding:6px 4px;text-align:center;border-bottom:1px solid var(--ln)}.svt th:first-child{text-align:left;font-weight:600}.svt tr:first-child th{font-size:12px;color:var(--mut);font-weight:600}.svt td span{color:var(--mut);font-size:12px}.svt td.ov b{color:var(--warn)}.svt td.okc b{color:var(--ok)}.svt tr.tot th,.svt tr.tot td{border-bottom:0;background:var(--tint)}
 .crs{border-top:1px solid var(--ln);margin-top:12px;padding-top:10px}.crs ul{margin:6px 0 0;padding-left:18px;font-size:14px}.crs li{margin:2px 0}.svs{font-size:14px;margin-top:4px}.pbar i.okb{background:var(--ok)}
@@ -254,7 +263,8 @@ select{-webkit-appearance:none;appearance:none;box-sizing:border-box;padding-rig
 <h3 style="margin-top:14px">營養師課程</h3>
 <label><input type="checkbox" id="course" checked>套用減脂課程規則</label>
 <p class="mut" style="font-size:13px;margin:2px 0 8px">每餐澱粉 ≤ 2 份、晚餐 P 餐盤（無澱粉）、紅肉每天 ≤ 2 份、蛋白質一半來自豆製品、初期少吃水果乳品。AI 辨識、配餐和總結都會照這些規則。</p>
-<label>每天喝水目標 ml<input id="wgoal" type="number" inputmode="numeric" placeholder="2000"></label>
+<b style="display:block;margin:6px 2px 2px;font-size:14px">營養師的每餐份數</b><div id="planed"></div>
+<label>每天喝水目標 ml<input id="wgoal" type="number" inputmode="numeric" placeholder="3000"></label>
 <details style="margin-top:12px"><summary class="mut">自訂目標（留空用建議值）</summary>
 <div class="tm" style="margin-top:8px"><label>熱量 kcal<input id="tk" type="number" inputmode="decimal"></label><label>蛋白質 g<input id="tp" type="number" inputmode="decimal"></label></div>
 <div class="tm"><label>碳水 g<input id="tc" type="number" inputmode="decimal"></label><label>脂肪 g<input id="tf" type="number" inputmode="decimal"></label></div>
@@ -287,7 +297,7 @@ select{-webkit-appearance:none;appearance:none;box-sizing:border-box;padding-rig
 <p class="mut" id="bkl"></p>
 <p class="mut">資料只保留最近 5 年，更早的會自動刪除。</p></details>
 <p class="mut" style="text-align:center;font-size:13px;margin-top:6px">設定改了會自動儲存</p>
-<p class="mut" style="text-align:center;font-size:12px;margin-top:4px">版本 2026.11.30-b（下一餐份數建議與代換）　<button class="alt sm" id="obagain" style="min-height:30px;font-size:12px">重看設定引導</button></p>
+<p class="mut" style="text-align:center;font-size:12px;margin-top:4px">版本 2026.11.30-c（營養師每餐份數、六大類主卡）　<button class="alt sm" id="obagain" style="min-height:30px;font-size:12px">重看設定引導</button></p>
 <p class="mut" style="text-align:center;font-size:12px;margin:2px 0 0"><span id="otainfo"></span>　<button class="alt sm" id="otachk" style="min-height:30px;font-size:12px">檢查更新</button></p>
 </section>
 </main>
