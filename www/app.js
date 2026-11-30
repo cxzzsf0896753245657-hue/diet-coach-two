@@ -1193,10 +1193,29 @@ function renderHeroSv(){
     const sub=f==='d'&&tg.lo!=null?`<div class="csub">低脂 <b class="${v.lo>tg.lo+.25?'ovt':''}">${half(v.lo)}</b>/${tg.lo}・中脂 <b class="${v.mid>tg.mid+.25?'ovt':''}">${half(v.mid)}</b>/${tg.mid}</div>`:'';
     return`<div class="ct"><span class="ci" style="background:${c}">${ch}</span>${ov?'<i class="cx" aria-label="超過">!</i>':''}<span class="cl">${l}</span><b class="${ov?'ovt':''}">${x} <small>/ ${t}</small></b><div class="cb"><i style="background:${ov?'var(--warn)':c}" ${aw('ct'+f,pct)}></i></div>${sub}</div>`}).join('');
   const lim=starchLim(k,T,all.v),why=!meal&&lim!==T.day.s?`<div class="hero-note">今天澱粉上限 ${lim} 份（${[rebound()?'低碳日':'',all.v.mk?`乳品 ${all.v.mk} 份 1：1 扣掉`:''].filter(Boolean).join('、')}）</div>`:'';
-  el.innerHTML=tabs+top+`<div class="cgrid">${tiles}</div>`+why+(miss?`<div class="hero-note">有 ${miss} 餐沒有份數資料（舊紀錄），沒算進去</div>`:'');
-  el.querySelectorAll('[data-htab]').forEach(b=>b.onclick=()=>{heroTab=b.dataset.htab;renderHeroSv()});
+  const TT=['今天',...MSL],dots=`<div class="hdots" aria-hidden="true">${TT.map(t=>`<i class="${t===heroTab?'on':''}"></i>`).join('')}</div>`;
+  el.innerHTML=tabs+`<div class="hsw">${top}<div class="cgrid">${tiles}</div>${why}${miss?`<div class="hero-note">有 ${miss} 餐沒有份數資料（舊紀錄），沒算進去</div>`:''}${dots}</div>`;
+  el.querySelectorAll('[data-htab]').forEach(b=>b.onclick=()=>heroGo(TT.indexOf(b.dataset.htab)));
   animate(el);
 }
+// 今天／早餐／午餐／晚餐：點分頁或左右滑動切換，內容跟著手指移動
+function heroGo(n,fromDx){
+  const TT=['今天',...MSL],i=TT.indexOf(heroTab);if(n<0||n>=TT.length||n===i)return false;
+  heroTab=TT[n];renderHeroSv();const g=$('#hero .hsw');
+  if(g&&!matchMedia('(prefers-reduced-motion: reduce)').matches)g.animate([{transform:`translateX(${n>i?48:-48}px)`,opacity:.25},{transform:'none',opacity:1}],{duration:220,easing:'cubic-bezier(.2,.8,.2,1)'});
+  return true;
+}
+(()=>{const el=$('#hero');let x0=null,y0=0,dx=0,lock=null;
+  const g=()=>el.querySelector('.hsw'),back=()=>{const w=g();if(w){w.style.transition='transform .2s,opacity .2s';w.style.transform='';w.style.opacity=''}};
+  el.addEventListener('touchstart',e=>{if(!useCourse()||e.touches.length>1){x0=null;return}x0=e.touches[0].clientX;y0=e.touches[0].clientY;dx=0;lock=null},{passive:true});
+  el.addEventListener('touchmove',e=>{if(x0==null)return;const t=e.touches[0],ddx=t.clientX-x0,ddy=t.clientY-y0;
+    if(lock==null&&(Math.abs(ddx)>10||Math.abs(ddy)>10))lock=Math.abs(ddx)>Math.abs(ddy)*1.2?'x':'y';
+    if(lock!=='x')return;dx=ddx;const w=g(),TT=['今天',...MSL],i=TT.indexOf(heroTab),edge=(dx>0&&i===0)||(dx<0&&i===TT.length-1);
+    if(w){w.style.transition='none';w.style.transform=`translateX(${dx*(edge?.2:.6)}px)`;w.style.opacity=1-Math.min(.45,Math.abs(dx)/450)}},{passive:true});
+  const end=()=>{if(x0==null)return;x0=null;if(lock!=='x')return;const TT=['今天',...MSL],i=TT.indexOf(heroTab);
+    if(Math.abs(dx)<50||!heroGo(dx<0?i+1:i-1))back()};
+  el.addEventListener('touchend',end);el.addEventListener('touchcancel',()=>{x0=null;back()});
+})();
 // 設定：營養師的每餐份數
 function renderPlanEdit(){
   const el=$('#planed');if(!el)return;const P=planOf(),F=[['d','豆魚蛋肉'],['lo','其中低脂'],['v','蔬菜'],['s','全穀雜糧'],['o','油脂']];
