@@ -640,7 +640,7 @@ function nextMeal(){const n=mq.shift();if(n)openMeal(n.img,n.d,n.t,mq.length,n.n
 function openMeal(img,d,t,left,note){
   md={img,items:[]};$('#mdesc').value='';$('#mdate').max=today();$('#mdate').value=d||today();$('#mtime').value=t||nowT();
   $('#mdp')._upd();$('#msnack').checked=false;$('#mcnt').textContent=left?`　（還有 ${left} 張待處理）`:'';$('#mnote').textContent=note||'';const pv=$('#mpv');pv.hidden=!img;if(img)pv.src=img;
-  md.share=1;$('#mshw').hidden=!img;shMark();libReset(mLib);updSum();mtpMark();openSheet($('#mdlg'));
+  md.share=1;$('#mshw').hidden=!img;shMark();libReset(mLib);updSum();mtpMark();if(quickShot){quickShot=0;$('#mgo').onclick();return}openSheet($('#mdlg'));
 }
 $('#mdesc').oninput=updSum;
 function shMark(){$('#mshr').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.sh===(md.share||1)))}
@@ -673,7 +673,9 @@ $('#gal').onchange=async e=>{
   if(bad)toast(`有 ${bad} 張照片無法讀取，已略過`);
   L.sort((a,b)=>(a.d+a.t).localeCompare(b.d+b.t));mq=L;nextMeal();
 };
-$('#cam').onchange=async e=>{const f=e.target.files[0];const lk=e.target.dataset.lock;delete e.target.dataset.lock;e.target.value='';if(!f)return;try{openMeal(await shrink(f),lk||undefined)}catch(err){toast(err.message)}};
+// 拍照後直接送 AI（餐別依時間判斷，之後點那一餐可改）；從歷史某天補登則照舊打開視窗
+var quickShot=0;
+$('#cam').onchange=async e=>{const f=e.target.files[0];const lk=e.target.dataset.lock;delete e.target.dataset.lock;e.target.value='';if(!f)return;try{const im=await shrink(f);quickShot=!lk;openMeal(im,lk||undefined)}catch(err){quickShot=0;toast(err.message)}};
 // 補照片／換照片（attT = [日期, 餐點 id]）
 var attT=null;
 $('#att').onchange=async e=>{
@@ -858,8 +860,16 @@ function renderRecent(){
   });
 }
 function openAddFor(k){dayLock=k;renderRecent();openSheet($('#asd'))}
-$('#fab').onclick=()=>{dayLock=null;renderRecent();openSheet($('#asd'))};
-$('#ta-cam').onclick=()=>{closeSheet($('#asd'));const c=$('#cam');if(dayLock)c.dataset.lock=dayLock;else delete c.dataset.lock;dayLock=null;c.click()};
+function openAddSheet(){dayLock=null;renderRecent();openSheet($('#asd'))}
+function shoot(lock){const c=$('#cam');if(lock)c.dataset.lock=lock;else delete c.dataset.lock;c.click()}
+// ＋：點一下直接拍照；長按打開「最近吃過・其他方式」
+{const f=$('#fab');let tm=0,lp=0;
+  f.addEventListener('pointerdown',()=>{lp=0;clearTimeout(tm);tm=setTimeout(()=>{lp=1;navigator.vibrate?.(15);openAddSheet()},450)});
+  ['pointerup','pointercancel','pointerleave'].forEach(ev=>f.addEventListener(ev,()=>clearTimeout(tm)));
+  f.addEventListener('contextmenu',e=>e.preventDefault());
+  f.onclick=()=>{if(lp){lp=0;return}shoot()};}
+$('#addmore').onclick=openAddSheet;
+$('#ta-cam').onclick=()=>{closeSheet($('#asd'));const l=dayLock;dayLock=null;shoot(l)};
 $('#ta-gal').onclick=()=>{closeSheet($('#asd'));openGallery(dayLock);dayLock=null};
 $('#ta-txt').onclick=()=>{closeSheet($('#asd'));openMeal(null,dayLock||undefined);dayLock=null};
 $('#ta-lbl').onclick=()=>{closeSheet($('#asd'));lbLock=dayLock;dayLock=null;$('#lblc').click()};
@@ -1092,8 +1102,9 @@ function renderEx(){
 }
 function renderTagRow(){
   const L=db.tags||[];
-  $('#tagrow').innerHTML=tagChips(today(),day(today()),true)+(L.length?'':'<p class="mut" style="margin:8px 2px 0;font-size:13px">例如「重訓」「聚餐」「生理期」，新增後點一下就能標在今天。</p>');
-  $('#tgmg').hidden=!L.length;
+  const has=!!L.length,cm=useCourse();
+  $('#tagrow').innerHTML=has?tagChips(today(),day(today()),true):'';$('#tagrow').hidden=$('#tgh').hidden=!has;
+  $('#tgh').style.marginTop=cm?'0':'16px';$('#stcard').hidden=cm&&!has;$('#tgq').hidden=has;
 }
 function goTagMgr(){showTab('set');const t=$('#tagmgr').closest('details');t.open=true;setTimeout(()=>{t.scrollIntoView({behavior:'smooth',block:'start'});$('#tgnew')?.focus()},60)}
 $('#tgmg').onclick=goTagMgr;
@@ -1104,7 +1115,7 @@ function renderToday(){
   const ago=k=>k&&k!==today()?`<small class="mut" style="display:block;font-size:11px;font-weight:500">${+k.slice(5,7)}/${+k.slice(8)}</small>`:'';
   $('#chips').innerHTML=[['體重 kg',lw!=null?lw:'-',ago(wk)],['體脂 %',lf!=null?lf:'-',ago(fk)],['步數',d.steps!=null?d.steps.toLocaleString():'-',''],...(useCourse()?[]:[['消耗 大卡',d.kcalOut!=null?(d.kcalEst?'≈':'')+d.kcalOut.toLocaleString():'-','']])].map(([a,b,c])=>`<div class="chip"><span>${a}</span><b>${b}</b>${c}</div>`).join('');
   renderQs();renderFails();
-  $('#meals').innerHTML=d.meals.length?`<div class="grp">${d.meals.map(m=>mealRow(today(),m)).join('')}</div>`:`<div class="empty">${IC('bowl',34)}<b>今天還沒有紀錄</b><span class="mut">點右下角的 ＋，拍下第一餐</span></div>`;
+  $('#meals').innerHTML=d.meals.length?`<div class="grp">${d.meals.map(m=>mealRow(today(),m)).join('')}</div>`:`<div class="empty">${IC('bowl',34)}<b>今天還沒有紀錄</b><span class="mut">點右下角的相機拍下第一餐，常吃的餐按「最近吃過」一下就好</span></div>`;
   {const nw=db.rvh.at(-1),fresh=nw?.pk!==renderToday.np,rv=['day','week','month'].map(k=>latestRv(k)).filter(Boolean),el=$('#reviews'),op=new Set([...el.querySelectorAll('details[open]')].map(x=>x.dataset.k));renderToday.np=nw?.pk;
   // 剛產生新總結時自動展開它；其他時候保留使用者自己展開／收合的狀態
   el.innerHTML=rv.map(r=>`<details class="card" data-k="${r.kind}" ${(fresh?r.kind===nw.kind:op.has(r.kind))?'open':''}><summary><span class="si">${IC('spark',20)}</span><span style="display:grid;line-height:1.25"><b>${KN[r.kind]}</b><span class="mut" style="font-weight:400">${r.date}</span></span></summary><div class="md">${mdHtml(r.text)}</div></details>`).join('');}
@@ -1862,7 +1873,7 @@ function obSave(){
   if(ob===1&&$('#obw0')){const nn=id=>v(id)===''?null:+v(id);Object.assign(p,{w0:nn('obw0'),wt:nn('obwt'),ht:nn('obht'),sx:v('obsx'),act:v('obact')});if(v('obbd'))p.bd=v('obbd')}
   save();
 }
-function obFinish(){obSave();db.obDone=1;save();closeSheet($('#obd'));render();toast('設定完成！點右下角的 ＋ 記錄第一餐')}
+function obFinish(){obSave();db.obDone=1;save();closeSheet($('#obd'));render();toast('設定完成！點右下角的相機拍下第一餐')}
 function openOb(){ob=0;obRender();openSheet($('#obd'))}
 $('#obnext').onclick=()=>{obSave();if(ob<OBN-1){ob++;obRender()}else obFinish()};
 $('#obskip').onclick=()=>{obSave();if(ob>0){ob--;obRender()}else{db.obDone=1;save();closeSheet($('#obd'));render()}};
