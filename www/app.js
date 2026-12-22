@@ -322,6 +322,8 @@ async function shrink(f,max=640,qual=.6){
 const idb=new Promise((ok,no)=>{const r=indexedDB.open('dc_img',1);r.onupgradeneeded=()=>r.result.createObjectStore('i');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
 const tx=async(mode,fn)=>{const d=await idb;return new Promise((ok,no)=>{const q=fn(d.transaction('i',mode).objectStore('i'));q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)})};
 const putImg=(k,v)=>tx('readwrite',s=>s.put(v,k)),getImg=k=>tx('readonly',s=>s.get(k)),delImg=k=>tx('readwrite',s=>s.delete(k));
+// 存照片失敗（例如空間不足）時，餐點照樣記錄，只是沒有照片
+async function keepImg(m,img){const id=newId('i');try{await putImg(id,img);m.imgId=id}catch(e){toast('照片存不進手機（可能空間不足），這餐還是會記錄')}}
 // 還原備份後，舊資料的照片沒有任何餐點在用了：一併刪掉，避免手機空間一直被占用
 async function dropOrphanImgs(){try{const used=new Set();Object.values(db.days).forEach(d=>(d.meals||[]).forEach(m=>{if(m.imgId)used.add(m.imgId)}));const ks=await tx('readonly',s=>s.getAllKeys());for(const k of ks)if(!used.has(k))await delImg(k)}catch(e){}}
 function loadImgs(){document.querySelectorAll('img[data-img]').forEach(async e=>{const id=e.dataset.img;if(id&&!e.getAttribute('src')){const v=await getImg(id).catch(()=>null);if(v)e.src=v;else{e.alt='照片載入失敗';e.style.visibility='visible'}}})}
@@ -395,7 +397,7 @@ function renderSet(){
   const p=db.p;
   ['w0','wt','dt','ht','gkey','gmodel'].forEach(k=>setV(k,p[k]??''));setV('key',p.key??'');$('#prov').value=p.prov||'gemini';
   ['tk','tp','tc','tf','tb'].forEach(k=>setV(k,p[k]||''));{const[b1,b2,b3]=(p.bd||'--').split('-');setV('by',b1||'');setV('bm',b2?+b2:'');setV('bd',b3?+b3:'')}
-  setV('sx',p.sx||'f');setV('act',p.act||'1.375');setV('rate',p.rate||'0.5');$('#course').checked=p.course!==false;setV('wgoal',p.wgoal||'');renderPlanEdit();
+  setV('sx',p.sx||'f');setV('act',p.act||'1.375');setV('rate',p.rate||'0.5');$('#course').checked=p.course!==false;setV('wgoal',p.wgoal||'');$('#wgoal').placeholder=useCourse()?3000:2000;renderPlanEdit();
   if(p.rm)rmIds.forEach(i=>{const e=$('#'+i);if(document.activeElement===e)return;e.type==='checkbox'?e.checked=(p.rm[i]===undefined?true:p.rm[i]):e.value=p.rm[i]??e.value});
   const n=Object.keys(db.days).length;$('#bkl').textContent=(db.lastBackup?`上次備份：${db.lastBackup}`:'還沒備份過')+(n>14&&(!db.lastBackup||Date.now()-new Date(db.lastBackup)>30*864e5)?'｜建議現在備份':'');
   const sl=db.syncLog;$('#ss').textContent=sl?`上次同步 ${sl.at}｜成功 ${sl.ok.length} 項${sl.fails.length?`｜失敗 ${sl.fails.length} 項`:''}`:'尚未同步';
@@ -662,7 +664,7 @@ function mtpMark(){const t=$('#mtime').value;$('#mtp').querySelectorAll('button'
 $('#mdlb').onclick=()=>{const i=$('#mdate');try{i.showPicker()}catch(e){i.focus();i.click()}};
 // 相簿補登
 var gdate=today(),guse=false;
-function openGallery(lock){$('#gdate').value=lock||today();$('#gdp')._upd();$('#guse').checked=false;openSheet($('#gdlg'))}
+function openGallery(lock){$('#gdate').max=today();$('#gdate').value=lock||today();$('#gdp')._upd();$('#guse').checked=false;openSheet($('#gdlg'))}
 $('#gx').onclick=()=>closeSheet($('#gdlg'));
 $('#ggo').onclick=()=>{gdate=$('#gdate').value||today();guse=$('#guse').checked;closeSheet($('#gdlg'));$('#gal').click()};
 $('#gal').onchange=async e=>{
@@ -691,7 +693,7 @@ $('#mgo').onclick=async()=>{
   if(items.length){m.items=items.map(({name,unit,qty,kcal,protein_g,carb_g,fat_g,fiber_g})=>({name,unit,qty,kcal,protein_g,carb_g,fat_g,fiber_g}));items.forEach(i=>{const f=db.foods.find(x=>x.id===i.id);if(f)f.used=(f.used||0)+1})}
   const tt=mdTot(),fromLib=()=>({name:items.map(i=>`${i.name}×${i.qty}`).join('、'),kcal:Math.round(tt.k),protein_g:Math.round(tt.p),...(items.every(i=>i.carb_g!=null)?{carb_g:Math.round(tt.c)}:{}),...(items.every(i=>i.fat_g!=null)?{fat_g:Math.round(tt.f)}:{}),fiber_g:Math.round(tt.b),note:'來自食物庫'});
   closeSheet($('#mdlg'));
-  if(img){m.imgId=newId('i');await putImg(m.imgId,img)}
+  if(img)await keepImg(m,img);
   day(dkey).meals.push(m);day(dkey).meals.sort(byT);
   if(!img&&!desc){m.ai=fromLib();save();render();toast(dkey===today()?'已加入':`已加入 ${dkey}`);if(dkey!==today())jumpTo(dkey);nextMeal();return}
   busy.add(m);save();render();toast(dkey===today()?'AI 分析中…':`已加入 ${dkey}，AI 分析中…`);const more=mq.length;nextMeal();if(!more&&dkey!==today())jumpTo(dkey);
@@ -726,7 +728,7 @@ async function runMealAI(img,desc,items,hints){
     +(desc?`\n使用者補充說明（請優先採用）：${desc}`:'')
     +(items.length?`\n使用者指定的已知食物（數字以此為準，其他有出現的食物再自行估算）：${items.map(i=>`${i.name}×${i.qty}（1 份＝${i.unit}，約 ${i.kcal}kcal、蛋白質 ${i.protein_g||0}g${i.carb_g!=null?`、碳水 ${i.carb_g}g`:''}${i.fat_g!=null?`、脂肪 ${i.fat_g}g`:''}）`).join('、')}`:'')
     +(hints?`\n使用者的補充或修正（請優先採用）：${hints}`:'')+calibCtx()+MEAL_FMT});
-  const o=parseJson(await ai(parts,MEAL_SYS,1500,true));
+  const o=parseJson(await ai(parts,MEAL_SYS,4000,true));
   const L=(Array.isArray(o.items)?o.items:[]).filter(x=>x&&x.name).slice(0,15).map(x=>({n:String(x.name).slice(0,30),a:String(x.amount||'').slice(0,20),g:numOrNull(x.grams),k:n0(x.kcal),p:n0(x.protein_g),c:n0(x.carb_g),f:n0(x.fat_g),b:n0(x.fiber_g),x:1,...svOf(x)}));
   const tot=L.length?partsTotal(L):cleanNut(o);if(!(tot.kcal>0)&&!L.length)throw Error('AI 沒有估出熱量，請補充說明後再試');
   const conf=['high','medium','low'].includes(o.confidence)?o.confidence:undefined;
@@ -775,7 +777,7 @@ async function answerQ(k,id,i){
   if(i<0){save();render();return}
   const img=m.imgId?await getImg(m.imgId).catch(()=>null):null;
   busy.add(m);save();render();toast('依你的回答重新估算…');
-  try{applyAI(m,await runMealAI(img,m.desc||'',m.items||[],`問題「${q.text}」的答案是「${q.opts[i]}」`));setTimeout(()=>mealReport(k,m),0)}catch(e){toast('重新估算失敗：'+e.message)}
+  try{applyAI(m,await runMealAI(img,m.desc||'',m.items||[],`問題「${q.text}」的答案是「${q.opts[i]}」`));setTimeout(()=>mealReport(k,m),0)}catch(e){m.q=q;toast('重新估算失敗：'+e.message)}
   busy.delete(m);save();render();
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-qa]');if(b){const[k,id,i]=b.dataset.qa.split('|');answerQ(k,id,+i)}});
@@ -863,8 +865,12 @@ function openAddFor(k){dayLock=k;renderRecent();openSheet($('#asd'))}
 function openAddSheet(){dayLock=null;renderRecent();openSheet($('#asd'))}
 function shoot(lock){const c=$('#cam');if(lock)c.dataset.lock=lock;else delete c.dataset.lock;c.click()}
 // ＋：點一下直接拍照；長按打開「最近吃過・其他方式」
-{const f=$('#fab');let tm=0,lp=0;
-  f.addEventListener('pointerdown',()=>{lp=0;clearTimeout(tm);tm=setTimeout(()=>{lp=1;navigator.vibrate?.(15);openAddSheet()},450)});
+// 長按時面板會蓋到手指底下：放開手指產生的那一下點擊要擋掉，不然會誤觸面板裡的「最近吃過」
+{const f=$('#fab');let tm=0,lp=0,hold=false;
+  document.addEventListener('click',e=>{if(hold){e.stopPropagation();e.preventDefault()}},true);
+  document.addEventListener('pointerdown',()=>{hold=false},true);
+  ['pointerup','pointercancel'].forEach(ev=>document.addEventListener(ev,()=>{if(hold)setTimeout(()=>{hold=false},350)},true));
+  f.addEventListener('pointerdown',()=>{lp=0;clearTimeout(tm);tm=setTimeout(()=>{lp=1;hold=true;navigator.vibrate?.(15);openAddSheet()},450)});
   ['pointerup','pointercancel','pointerleave'].forEach(ev=>f.addEventListener(ev,()=>clearTimeout(tm)));
   f.addEventListener('contextmenu',e=>e.preventDefault());
   f.onclick=()=>{if(lp){lp=0;return}shoot()};}
@@ -929,7 +935,7 @@ async function lbSave(){
   const v1=lbSvRaw(P),part={n:name,a:lb.size?`每份 ${lb.size}${lb.unit==='毫升'?'ml':'g'}`:'1 份',g:lb.size&&lb.unit==='公克'?lb.size:null,k:z(P.k),p:z(P.p),c:z(P.c),f:z(P.f),b:z(P.b),x:q,s:v1.s,d:v1.d,v:0,fr:0,mk:0,o:v1.o,src:/豆/.test(name)?'豆':'無',kd:/泡麵|杯麵|拉麵|速食麵|快煮麵/.test(name)?'泡麵':''};
   const tot=partsTotal([part]);
   const m={id:newId('m'),t:nowT(),ai:{name:q===1?name:`${name}×${qfmt(q)}`,...tot,note:'依營養標示',label:true,parts:[part]}};if(lb.snack)m.snack=true;
-  m.imgId=newId('i');await putImg(m.imgId,lb.img);
+  await keepImg(m,lb.img);
   day(k).meals.push(m);day(k).meals.sort(byT);
   if(lb.lib){const unit=lb.size?`1份(${lb.size}${lb.unit==='毫升'?'ml':'g'})`:'1份',rec={name,unit,kcal:Math.round(z(P.k)),protein_g:+z(P.p).toFixed(1),carb_g:P.c,fat_g:P.f,fiber_g:P.b,cat:lb.snack?'snack':guessCat(name)};
     const ex=db.foods.find(f=>f.name===name);if(ex)Object.assign(ex,rec);else db.foods.push({id:newId('f'),used:1,...rec})}
@@ -1241,12 +1247,14 @@ function heroGo(n,fromDx){
   el.addEventListener('touchend',end);el.addEventListener('touchcancel',()=>{x0=null;back()});
 })();
 // 設定：營養師的每餐份數
-function renderPlanEdit(){
-  const el=$('#planed');if(!el)return;const P=planOf(),F=[['d','豆魚蛋肉'],['lo','其中低脂'],['v','蔬菜'],['s','全穀雜糧'],['o','油脂']];
+function renderPlanEdit(force){
+  const el=$('#planed');if(!el||(!force&&el.contains(document.activeElement)))return;   // 正在輸入就不重畫，不然每打一個字鍵盤就收起來
+  const P=planOf(),F=[['d','豆魚蛋肉'],['lo','其中低脂'],['v','蔬菜'],['s','全穀雜糧'],['o','油脂']];
   el.innerHTML=`<table class="svt plt"><tr><th></th><th>餐盤</th>${F.map(([,l])=>`<th>${l}</th>`).join('')}</tr>${MSL.map(n=>`<tr><th>${n}</th><td><select data-pn="${n}" data-pf="pl">${['N','A','A+','P'].map(o=>`<option${P[n].pl===o?' selected':''}>${o}</option>`).join('')}</select></td>${F.map(([f])=>`<td><input type="number" inputmode="decimal" step="0.5" min="0" data-pn="${n}" data-pf="${f}" value="${P[n][f]}"></td>`).join('')}</tr>`).join('')}</table>
   <p class="mut" style="font-size:12px;margin:4px 2px 8px">照營養師 App「早餐／午餐／晚餐 詳細數據」的六大類目標填。水果、乳品目前都是 0。<button type="button" class="lnk" id="planrs" style="font-size:12px">恢復預設</button></p>`;
   el.oninput=e=>{const x=e.target.closest('[data-pn]');if(!x)return;const P2=db.p.plan||{};P2[x.dataset.pn]={...(P2[x.dataset.pn]||{}),[x.dataset.pf]:x.dataset.pf==='pl'?x.value:Math.max(0,+x.value||0)};db.p.plan=P2;save();render()};
-  $('#planrs').onclick=()=>{delete db.p.plan;save();renderPlanEdit();render();toast('已恢復營養師 11/28 的設定')};
+  el.onchange=e=>{const x=e.target.closest('[data-pn]');if(x)x.value=planOf()[x.dataset.pn][x.dataset.pf]};
+  $('#planrs').onclick=()=>{delete db.p.plan;save();renderPlanEdit(true);render();toast('已恢復營養師 11/28 的設定')};
 }
 
 function renderWater(){
@@ -1292,8 +1300,8 @@ function mealRec(){
     const diff=f=>v[f]-exp[f];   // ＋多吃、－少吃
     // 豆魚蛋肉：少吃或多吃的份數平均分到剩下的正餐
     if(Math.abs(diff('d'))>=.5)adj.d=half(-diff('d')/rest);
-    D=clamp(base.d+adj.d,1,4);const capD=D!==base.d+adj.d;adj.d=D-base.d;
-    if(Math.abs(diff('d'))>=.5&&adj.d)notes.push(diff('d')<0?`前面少吃了豆魚蛋肉 ${-diff('d')} 份，這餐加 ${adj.d} 份${capD?'（一餐最多 4 份，剩下的不用硬補）':rest>1?'，其他分到之後的正餐':''}。`:`前面多吃了豆魚蛋肉 ${diff('d')} 份，這餐少 ${-adj.d} 份。`);
+    D=clamp(base.d+adj.d,Math.min(1,base.d),Math.max(4,base.d));const capD=D!==base.d+adj.d;adj.d=D-base.d;
+    if(Math.abs(diff('d'))>=.5&&adj.d)notes.push(diff('d')<0?`前面少吃了豆魚蛋肉 ${-diff('d')} 份，這餐加 ${adj.d} 份${capD?'（一餐最多 ${Math.max(4,base.d)} 份，剩下的不用硬補）':rest>1?'，其他分到之後的正餐':''}。`:`前面多吃了豆魚蛋肉 ${diff('d')} 份，這餐少 ${-adj.d} 份。`);
     // 蔬菜：少吃的平均補到剩下的正餐（多吃不用扣）
     if(diff('v')<=-1)adj.v=Math.ceil(-diff('v')/rest);const vShort=diff('v')<=-1?-diff('v'):0;
     // 澱粉：多吃的從這餐扣（少吃不用補），也不超過今天剩下的額度（喝了乳品會先扣）
@@ -1325,9 +1333,8 @@ function recCombo(rec){
       const p=Math.max(rec.plantFirst?2:1,left-3);parts.push([pl,Math.min(left,p)]);left-=Math.min(left,p);if(left>0)parts.push([meat,left])}
     C.d=parts.filter(x=>x[1]>0).map(([it,q])=>amt(it,q)).join('＋');
   }
-  if(rec.s>0){const a=fav(EXCH.s,x=>['糙米飯','地瓜','南瓜','燕麥片','全麥薄吐司','馬鈴薯'].includes(x.n));C.s=`${amt(rec.slot==='早餐'?EXCH.s.find(x=>x.n==='全麥薄吐司'):a[0],rec.s)}，或 ${amt(a[1]||EXCH.s[1],rec.s)}`}
+  if(rec.s>0){const a=fav(EXCH.s,x=>['糙米飯','地瓜','南瓜','燕麥片','全麥薄吐司','馬鈴薯'].includes(x.n));const s1=rec.slot==='早餐'?EXCH.s.find(x=>x.n==='全麥薄吐司'):a[0];C.s=`${amt(s1,rec.s)}，或 ${amt(a.find(x=>x!==s1&&(rec.slot==='早餐'||x!==a[0])),rec.s)}`}
   if(rec.v>0){const L=EXCH.v[0],M=EXCH.v[1];C.v=rec.v<=2?amt(L,rec.v):`${amt(L,2)}＋${amt(M,rec.v-2)}`}
-  C.o=rec.o?`烹調油 ${rec.o} 茶匙以內（清蒸、水煮、少油炒）`:'';
   return C;
 }
 function swapList(f,rec){const R=recentNames();let L=EXCH[f];if(f==='d'&&rec.noRed)L=L.filter(x=>x.src!=='紅肉');return[...L].sort((a,b)=>favScore(b,R)-favScore(a,R)).map(it=>amt(it,1))}
@@ -1386,13 +1393,13 @@ function renderNxt(){
       +nx.opts.map((o,i)=>{const T=partsTotal(o.parts);return`<div class="nxo"><b>${esc(o.title)}</b>${T.sv?`<i class="tag ok">${plateOf(T.sv.s)} 澱粉 ${T.sv.s} 份</i>`:''}<ul>${o.parts.map(q=>`<li>${esc(q.n)} ${esc(q.a||'')}${cm?(q.s!=null?`・${svTxt(q)}`:''):`・${q.k} 大卡`}</li>`).join('')}</ul><div class="mut" style="font-size:13px">${cm?(T.sv?`共 ${svTxt(T.sv)}`:''):`共 ${T.kcal} 大卡｜蛋白質 ${T.protein_g}g｜碳水 ${T.carb_g}g｜脂肪 ${T.fat_g}g`}${o.why?`<br>${esc(o.why)}`:''}</div><div class="row"><button class="sm alt" data-nxeat="${i}">就吃這個（記下來）</button></div></div>`}).join('');
   }
   h+=courseHtml(k);
-  h+=`<div class="row" style="margin-top:12px"><button class="sm" id="nxgo">${IC('spark',16)} ${nx?.opts?.length?'重新配':'幫我配'}${esc(nextSlot())}</button></div>`;
+  h+=`<div class="row" style="margin-top:12px"><button class="sm" id="nxgo">${IC('spark',16)} ${nx?.opts?.length?'重新配':'幫我配'}${esc(mealRec()?.slot||nextSlot())}</button></div>`;
   el.innerHTML=h;
   $('#nxgo').onclick=planNext;
 }
 async function planNext(){
   const k=today(),d=day(k),tg=targets(k),cm=useCourse();if(!cm&&!tg?.kcal)return;
-  const{t}=nutSum([d]),L=cm?null:leftOf(t,tg),slot=nextSlot(),b=$('#nxgo');b.disabled=true;b.textContent='配餐中…';
+  const{t}=nutSum([d]),L=cm?null:leftOf(t,tg),slot=mealRec()?.slot||nextSlot(),b=$('#nxgo');b.disabled=true;b.textContent='配餐中…';
   const eatenL=d.meals.filter(m=>m.ai).map(m=>`${m.t} ${m.ai.name}${cm?(m.ai.sv?`（${svTxt(m.ai.sv)}）`:''):` ${m.ai.kcal ?? '-'}大卡`}`).join('；')||'（還沒吃）';
   const fs=foodMatch('').slice(0,20).map(f=>cm?`${f.name}（${f.unit}）蛋白質${f.protein_g||0}g、碳水${f.carb_g??'-'}g`:`${f.name}（${f.unit}）${f.kcal}kcal、蛋白質${f.protein_g||0}g`).join('；');
   const after=slot==='早餐'||slot==='午餐';
@@ -1408,7 +1415,7 @@ async function planNext(){
     +'\n\n只回傳 JSON：{"tip":"一句話說明這餐的配餐重點","options":[{"title":"例如：超商組合","items":[{"name":"舒肥雞胸","amount":"1包","kcal":120,"protein_g":25,"carb_g":2,"fat_g":2,"fiber_g":0,"starch_sv":0,"protein_sv":3.5,"veg_sv":0,"fat_sv":0,"protein_src":"白肉","protein_fat":"低脂"}],"why":"一句話說明為什麼適合"}]}'
     +'\n給 2～3 個不同方向的選項（例如超商、便當／自助餐、自己煮），每個選項 1～5 樣食物，份量寫具體，數字依台灣食品營養成分資料庫。';
   try{
-    const o=parseJson(await ai([{type:'text',text:txt}],'你是台灣的減脂營養師，幫使用者配下一餐。以原型食物為主，選台灣容易買到的（超商、便當店、自助餐、早餐店、麵店、自己煮），份量寫得具體、數字務實。starch_sv／protein_sv／veg_sv 是台灣食物代換表的份數（澱粉 1 份＝碳水 15g、豆魚蛋肉 1 份＝蛋白質 7g、蔬菜 1 份＝100g），protein_src 填 豆／白肉／紅肉／加工肉／蛋／無。'+(useCourse()?COURSE:''),1500,true));
+    const o=parseJson(await ai([{type:'text',text:txt}],'你是台灣的減脂營養師，幫使用者配下一餐。以原型食物為主，選台灣容易買到的（超商、便當店、自助餐、早餐店、麵店、自己煮），份量寫得具體、數字務實。starch_sv／protein_sv／veg_sv 是台灣食物代換表的份數（澱粉 1 份＝碳水 15g、豆魚蛋肉 1 份＝蛋白質 7g、蔬菜 1 份＝100g），protein_src 填 豆／白肉／紅肉／加工肉／蛋／無。'+(useCourse()?COURSE:''),4000,true));
     const opts=(Array.isArray(o.options)?o.options:[]).slice(0,3).map(x=>({title:String(x.title||'建議').slice(0,30),why:x.why?String(x.why).slice(0,80):'',
       parts:(Array.isArray(x.items)?x.items:[]).filter(i=>i&&i.name).slice(0,6).map(i=>({n:String(i.name).slice(0,30),a:String(i.amount||'').slice(0,20),g:null,k:n0(i.kcal),p:n0(i.protein_g),c:n0(i.carb_g),f:n0(i.fat_g),b:n0(i.fiber_g),x:1,...svOf(i)}))})).filter(x=>x.parts.length);
     if(!opts.length)throw Error('AI 沒有給出建議，請再試一次');
@@ -1607,7 +1614,7 @@ $('#rt-save').onclick=()=>{
   const old=rt.id&&(db.routines||[]).find(x=>x.id===rt.id);
   const r={id:rt.id||newId('rt'),name,slot:rt.slot,t:$('#rt-t').value||RTS[rt.slot][1],days:rt.days.size===7?null:[...rt.days].sort(),auto:$('#rt-auto').checked,desc:$('#rt-d').value.trim()||undefined,
     items:rt.items.map(({name,unit,qty,kcal,protein_g,carb_g,fat_g,fiber_g})=>({name,unit,qty,kcal,protein_g,carb_g,fat_g,fiber_g})),
-    ai:{name,kcal:Math.round(k),protein_g:nv('rt-p'),carb_g:nv('rt-c'),fat_g:nv('rt-f'),fiber_g:nv('rt-b'),...(rt.src&&Math.round(k)===rt.src.kcal&&!rt.items.length?{sv:rt.src.sv,...(rt.src.parts?{parts:rt.src.parts}:{})}:{})},since:old?old.since:today()};
+    ai:{name,kcal:Math.round(k),protein_g:nv('rt-p'),carb_g:nv('rt-c'),fat_g:nv('rt-f'),fiber_g:nv('rt-b'),...(rt.src&&Math.round(k)===Math.round(rt.src.kcal)?{sv:rt.src.sv,...(rt.src.parts?{parts:rt.src.parts}:{})}:{})},since:old?old.since:today()};
   if(!r.desc)delete r.desc;if(!r.items.length)delete r.items;
   db.routines=db.routines||[];const i=db.routines.findIndex(x=>x.id===r.id);if(i>=0)db.routines[i]=r;else db.routines.push(r);
   closeSheet($('#rtd'));save();applyRoutines();render();toast('已儲存固定餐');
@@ -1927,11 +1934,15 @@ otaInfo();
 setTimeout(()=>{try{localStorage.removeItem('ota_try')}catch(e){}otaCheck()},4000);
 
 // ======================= 啟動 =======================
+// 換日或回到前景時重畫：App 常常一直留在背景，不重畫的話隔天打開還是前一天的內容
+let shownDay=today();
+function dayTick(back){if(shownDay===today()&&!(back&&curTab==='today'))return;shownDay=today();if(curTab==='today')$('#subttl').textContent=dateStr();render()}
+setInterval(()=>{if(!document.hidden)dayTick()},60000);
 // App 退到背景／回到前景：全部集中在這裡，順序固定
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden){flush();toastCommit();bgPush();return}
   if(lastPruneDay!==today())normalizeDb();
-  applyRoutines();
+  dayTick(true);applyRoutines();
   bgPull().then(bgPush);   // 先開始拉背景產生的總結（bgPulling），autoCheck 會等它拉完，避免重複產生
   autoCheck();
 });
@@ -1940,4 +1951,5 @@ if(upgraded)save();
 normalizeDb();finishMigrate();applyRoutines();
 if(window.Capacitor?.Plugins?.Health&&db.lastSync)sync(30,true);
 if(!db.obDone&&!db.p.gkey&&!db.p.key&&!targets())setTimeout(openOb,400);
+if(noSave)ask('資料讀取失敗','手機裡的紀錄這次沒有完整讀出來。為了不蓋掉原本的資料，現在記錄的內容不會儲存。請先完全關閉 App 再重開；如果還是一樣，請告訴維護的人。（'+window.__loadErr+'）','知道了');
 window.__appReady=true;

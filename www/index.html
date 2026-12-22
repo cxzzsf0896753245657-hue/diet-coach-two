@@ -69,7 +69,7 @@ svg{touch-action:manipulation}.lg{display:inline-block;width:10px;height:10px;bo
 .mb{height:6px;border-radius:3px;background:rgba(255,255,255,.2);margin-top:6px;overflow:hidden}.mb i{display:block;height:100%;background:#fff;border-radius:3px}.mb i.ov{background:#ffd666}
 .badge{display:inline-block;font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.18);color:#fff}.exh .badge{background:var(--tint);color:var(--acd)}
 .hero-note{font-size:12px;opacity:.75;margin-top:12px}.hero-empty{display:grid;gap:8px;justify-items:start}.hero-empty b{font-size:20px}.hero-empty span{opacity:.8;font-size:14px}.hero-empty button{background:#fff;color:#7a3420}
-.chips{display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border-radius:20px;box-shadow:var(--sh);margin-bottom:12px;overflow:hidden}.chip{padding:12px 6px;text-align:center;border-left:1px solid var(--ln)}.chip:first-child{border-left:0}.chip span{display:block;font-size:12px;color:var(--mut)}.chip b{font-size:18px;font-weight:700}
+.chips{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--card);border-radius:20px;box-shadow:var(--sh);margin-bottom:12px;overflow:hidden}.chip{padding:12px 6px;text-align:center;border-left:1px solid var(--ln)}.chip:first-child{border-left:0}.chip span{display:block;font-size:12px;color:var(--mut)}.chip b{font-size:18px;font-weight:700}
 .exh{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
 .pills{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}.pills::-webkit-scrollbar{display:none}.pill{flex:none;min-height:40px;padding:0 16px;border-radius:999px;background:var(--tint);color:var(--ink);font-size:14px}.pill.on{background:var(--ac);color:#fff}.pills.fit{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;overflow:visible}.pills.fit .pill{padding:0;min-width:0}
 .grp{background:var(--card);border-radius:22px;box-shadow:var(--sh);overflow:hidden}
@@ -301,7 +301,7 @@ select{-webkit-appearance:none;appearance:none;box-sizing:border-box;padding-rig
 <p class="mut" id="bkl"></p>
 <p class="mut">資料只保留最近 5 年，更早的會自動刪除。</p></details>
 <p class="mut" style="text-align:center;font-size:13px;margin-top:6px">設定改了會自動儲存</p>
-<p class="mut" style="text-align:center;font-size:12px;margin-top:4px">版本 2026.12.22（全面檢查：清掉舊規則與用不到的程式）　<button class="alt sm" id="obagain" style="min-height:30px;font-size:12px">重看設定引導</button></p>
+<p class="mut" style="text-align:center;font-size:12px;margin-top:4px">版本 2026.12.22-b（修正長按誤記、換日不更新等問題）　<button class="alt sm" id="obagain" style="min-height:30px;font-size:12px">重看設定引導</button></p>
 <p class="mut" style="text-align:center;font-size:12px;margin:2px 0 0"><span id="otainfo"></span>　<button class="alt sm" id="otachk" style="min-height:30px;font-size:12px">檢查更新</button></p>
 </section>
 </main>

@@ -1,6 +1,6 @@
 # 從衛福部食藥署「食品營養成分資料庫」挑選常見食物，換算成常用份量
 # 熱量／蛋白質／脂肪／碳水：現行開放資料（tfnd_simplified.json，資料集 8543）；膳食纖維：2015 版（同名樣品）
-import csv,json,sys
+import csv,json,os,sys
 old={r['樣品名稱']:r for r in csv.DictReader(open('/tmp/tfnd/fnd/食品營養成份資料庫(2015版).csv',encoding='utf8'))}
 new={d['name']:d for d in json.load(open('/tmp/tfnd/dn/tfnd_simplified.json',encoding='utf8'))}
 # (顯示名稱, 資料庫樣品名稱, 份量文字, 份量克數, App 分類, 纖維是否視為0)
@@ -121,4 +121,4 @@ if bad:print('NOT FOUND',bad,file=sys.stderr)
 print(len(out),'items',file=sys.stderr)
 for x in out:print(f"{x['cat']:8}{x['name']:<14}{x['unit']:<16}{x['kcal']:>5}kcal P{x['protein_g']} C{x['carb_g']} F{x['fat_g']} fib{x['fiber_g']}",file=sys.stderr)
 js='// 常見食物（衛生福利部食品藥物管理署「食品營養成分資料庫」，政府資料開放授權條款第1版）\n// 熱量、蛋白質、脂肪、碳水化合物取自現行開放資料；膳食纖維取自 2015 版同名樣品（查無資料者為 null）。份量克數為換算用的常見份量。\nwindow.TW_FOODS='+json.dumps(out,ensure_ascii=False,separators=(',',':'))+';\n'
-open('/home/claude/dc/www/data-tw-foods.js','w',encoding='utf8').write(js)
+open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','www','data-tw-foods.js'),'w',encoding='utf8').write(js)
