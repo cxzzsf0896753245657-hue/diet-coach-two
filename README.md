@@ -26,7 +26,7 @@
 6. 手機端：Android 14+ 內建 Health Connect；較舊版本請到 Play 商店安裝。並確認你的手錶/運動 App（Fitbit、Samsung Health 等）已開啟寫入 Health Connect。
 
 ## 使用
-預設開啟「營養師課程」：用份數、不算熱量，每餐份數在「設定 → 營養師的每餐份數」修改。
+預設開啟「營養師課程」：用份數、不算熱量，每餐份數在「設定 → 每餐份數與課程」修改。
 設定頁填入目標與 Gemini API Key（到 aistudio.google.com 免費申請，預設使用免費方案可用的 gemini-3.8-flash） → 同步 Health Connect → 拍照記錄每餐（包裝食品可以直接拍營養標示）→ 按「今日總結／本週檢討／本月檢討」。
 週、月檢討會帶入上一次的建議，檢查是否落實並調整方向。
 

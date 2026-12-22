@@ -67,16 +67,15 @@ svg{touch-action:manipulation}.lg{display:inline-block;width:10px;height:10px;bo
 .hero-side{flex:1;display:grid;gap:12px}.hs b{font-size:22px;display:block;font-weight:700;line-height:1.2}.hs span{font-size:13px;opacity:.75}
 .mgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:20px}.mg span{font-size:12px;opacity:.8;display:block}.mg b{font-size:15px;font-weight:700}
 .mb{height:6px;border-radius:3px;background:rgba(255,255,255,.2);margin-top:6px;overflow:hidden}.mb i{display:block;height:100%;background:#fff;border-radius:3px}.mb i.ov{background:#ffd666}
-.badge{display:inline-block;font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.18);color:#fff}.exh .badge{background:var(--tint);color:var(--acd)}
+.badge{display:inline-block;font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.18);color:#fff}
 .hero-note{font-size:12px;opacity:.75;margin-top:12px}.hero-empty{display:grid;gap:8px;justify-items:start}.hero-empty b{font-size:20px}.hero-empty span{opacity:.8;font-size:14px}.hero-empty button{background:#fff;color:#7a3420}
 .chips{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--card);border-radius:20px;box-shadow:var(--sh);margin-bottom:12px;overflow:hidden}.chip{padding:12px 6px;text-align:center;border-left:1px solid var(--ln)}.chip:first-child{border-left:0}.chip span{display:block;font-size:12px;color:var(--mut)}.chip b{font-size:18px;font-weight:700}
-.exh{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
 .pills{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}.pills::-webkit-scrollbar{display:none}.pill{flex:none;min-height:40px;padding:0 16px;border-radius:999px;background:var(--tint);color:var(--ink);font-size:14px}.pill.on{background:var(--ac);color:#fff}.pills.fit{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;overflow:visible}.pills.fit .pill{padding:0;min-width:0}
 .grp{background:var(--card);border-radius:22px;box-shadow:var(--sh);overflow:hidden}
 .mrow{width:100%;text-align:left;background:transparent;color:var(--ink);min-height:78px;padding:12px 14px;border-radius:0;display:flex;gap:12px;align-items:center;justify-content:flex-start;border-bottom:1px solid var(--ln);font-weight:400}.mrow:last-child{border-bottom:0}
 .mrow img,.mimg{width:56px;height:56px;border-radius:16px;object-fit:cover;flex:none}.mimg{background:var(--tint);color:var(--acd);display:grid;place-items:center}
 .mmain{flex:1;min-width:0;display:grid;gap:2px}.mmain b{font-size:16px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mmain .mut{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mk{text-align:right;flex:none}.mk b{font-size:20px;font-weight:700;display:block;line-height:1.1}.mk span{font-size:12px;color:var(--mut)}
+.mk{text-align:right;flex:none}.mk b{font-size:20px;font-weight:700;display:block;line-height:1.1}.mk span{font-size:12px;color:var(--mut)}.mk b small{font-size:13px;font-weight:500;color:var(--mut)}.mk b.ovt{color:var(--warn)}
 .tag{display:inline-block;font-size:11px;font-weight:700;padding:1px 8px;border-radius:999px;background:color-mix(in srgb,var(--warn) 20%,var(--card));color:var(--warn);margin-left:6px}
 .empty{background:var(--card);border-radius:22px;box-shadow:var(--sh);padding:30px 20px;text-align:center;display:grid;gap:6px;justify-items:center}.empty b{font-size:17px}.empty svg{color:var(--ac);margin-bottom:4px}
 #fab{position:fixed;right:20px;bottom:calc(92px + env(safe-area-inset-bottom));width:62px;height:62px;min-height:62px;padding:0;border-radius:22px;box-shadow:0 12px 28px color-mix(in srgb,var(--ac) 45%,transparent);z-index:6}
@@ -118,7 +117,7 @@ dialog.drag{transition:none!important;animation:none}dialog::before{content:'';d
 .cl{font-size:13px;color:var(--mut)}.ct b{font-size:17px}.ct b small{font-size:13px;color:var(--mut);font-weight:500}.ct b.ovt{color:var(--warn)}.cb{width:100%;height:6px;border-radius:3px;background:var(--tint);overflow:hidden}.cb i{display:block;height:100%;border-radius:3px}
 .csub{font-size:11px;color:var(--mut);margin-top:2px}.csub .ovt{color:var(--warn)}
 .ct .csub b{font-size:12px}#hero .cl,#hero .csub,#hero .htop .mut,#hero .ct b small{color:rgba(255,255,255,.78)}#hero .cb{background:rgba(255,255,255,.22)}#hero .ct b.ovt,#hero .csub .ovt{color:#ffc4b8}#hero .htabs button:not(.on){background:rgba(255,255,255,.88)}
-.plt input,.plt select{width:100%;min-height:34px;padding:2px 4px;font-size:14px;text-align:center}.plt th,.plt td{padding:4px 2px}
+.plt input,.plt select{width:100%;min-height:34px;padding:2px 4px;font-size:14px;text-align:center}.plt th,.plt td{padding:4px 2px}.plt th:first-child{white-space:nowrap}.plt select{min-width:42px;padding:2px;-webkit-appearance:none;appearance:none;text-align-last:center}
 .pgt{width:100%;border-collapse:collapse;font-size:14px;margin:4px 0 8px}.pgt td{padding:8px 4px;border-bottom:1px solid var(--ln);vertical-align:top;text-align:left;line-height:1.55}.pgt td:first-child{width:84px;white-space:nowrap}.pgt td:first-child span{font-size:12px;white-space:normal}
 .svt{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}.svt th,.svt td{padding:6px 4px;text-align:center;border-bottom:1px solid var(--ln)}.svt th:first-child{text-align:left;font-weight:600}.svt tr:first-child th{font-size:12px;color:var(--mut);font-weight:600}.svt td span{color:var(--mut);font-size:12px}.svt td.ov b{color:var(--warn)}.svt td.okc b{color:var(--ok)}.svt tr.tot th,.svt tr.tot td{border-bottom:0;background:var(--tint)}
 .crs{border-top:1px solid var(--ln);margin-top:12px;padding-top:10px}.crs ul{margin:6px 0 0;padding-left:18px;font-size:14px}.crs li{margin:2px 0}.pbar i.okb{background:var(--ok)}
@@ -196,7 +195,6 @@ select{-webkit-appearance:none;appearance:none;box-sizing:border-box;padding-rig
 <div class="sech"><h2>今天吃了什麼</h2><button type="button" class="lnk" id="addmore">最近吃過・其他方式</button></div>
 <div id="mfail"></div><div id="mqs"></div><div id="meals"></div>
 <div class="card" id="nxt" hidden style="margin-top:12px"></div>
-<div class="card" id="rtn" hidden style="margin-top:12px"></div>
 <div class="callout warn" id="tip" hidden style="margin-top:12px"></div>
 <div class="sech"><h2>AI 教練</h2></div>
 <div class="pills" style="margin-bottom:10px"><button class="pill" data-r="day">今日總結</button><button class="pill" data-r="week">本週檢討</button><button class="pill" data-r="month">本月檢討</button></div>
@@ -252,8 +250,13 @@ select{-webkit-appearance:none;appearance:none;box-sizing:border-box;padding-rig
 <label>目標日期<input id="dt" type="date"></label>
 <label>身高 (cm)<input id="ht" type="number"></label>
 </details>
-<details class="card" id="nutgrp"><summary><span class="si"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-3.2 2-4 .3 1.5 1 2.2 2 2.4C11 9 11 5.5 12 3z"/></svg></span>每日營養目標</summary>
-<div class="callout" id="tsug"></div>
+<details class="card" id="nutgrp"><summary><span class="si"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-3.2 2-4 .3 1.5 1 2.2 2 2.4C11 9 11 5.5 12 3z"/></svg></span><span id="nutttl">每日營養目標</span></summary>
+<h3 style="margin-top:14px">營養師課程</h3>
+<label><input type="checkbox" id="course" checked>套用減脂課程規則</label>
+<p class="mut" style="font-size:13px;margin:2px 0 8px">用份數不算熱量：每餐照下面營養師設定的份數，紅肉每天 ≤ 2 份、蛋白質一半來自豆製品、初期少吃水果乳品。AI 辨識、配餐和總結都會照這些規則。</p>
+<b style="display:block;margin:6px 2px 2px;font-size:14px">營養師的每餐份數</b><div id="planed"></div>
+<label>每天喝水目標 ml<input id="wgoal" type="number" inputmode="numeric" placeholder="3000"></label>
+<div id="kcalset"><div class="callout" id="tsug"></div>
 <h3 style="margin-top:14px">基本資料</h3>
 <label>性別<select id="sx"><option value="f">女</option><option value="m">男</option></select></label>
 <span class="lb">生日</span>
@@ -264,15 +267,10 @@ select{-webkit-appearance:none;appearance:none;box-sizing:border-box;padding-rig
 <div class="callout" id="actsug" style="margin:0 0 10px"></div>
 <label>減重速度<select id="rate"><option value="0.25">溫和（每週約 0.25 公斤）</option><option value="0.5">標準（每週約 0.5 公斤）</option><option value="0.75">積極（每週約 0.75 公斤）</option><option value="auto">依目標日期自動計算</option></select></label>
 <div class="row"><button class="alt sm" id="kreset" hidden>取消熱量微調</button></div>
-<h3 style="margin-top:14px">營養師課程</h3>
-<label><input type="checkbox" id="course" checked>套用減脂課程規則</label>
-<p class="mut" style="font-size:13px;margin:2px 0 8px">用份數不算熱量：每餐照下面營養師設定的份數，紅肉每天 ≤ 2 份、蛋白質一半來自豆製品、初期少吃水果乳品。AI 辨識、配餐和總結都會照這些規則。</p>
-<b style="display:block;margin:6px 2px 2px;font-size:14px">營養師的每餐份數</b><div id="planed"></div>
-<label>每天喝水目標 ml<input id="wgoal" type="number" inputmode="numeric" placeholder="3000"></label>
 <details style="margin-top:12px"><summary class="mut">自訂目標（留空用建議值）</summary>
 <div class="tm" style="margin-top:8px"><label>熱量 kcal<input id="tk" type="number" inputmode="decimal"></label><label>蛋白質 g<input id="tp" type="number" inputmode="decimal"></label></div>
 <div class="tm"><label>碳水 g<input id="tc" type="number" inputmode="decimal"></label><label>脂肪 g<input id="tf" type="number" inputmode="decimal"></label></div>
-<label>膳食纖維 g<input id="tb" type="number" inputmode="decimal"></label></details>
+<label>膳食纖維 g<input id="tb" type="number" inputmode="decimal"></label></details></div>
 <p class="mut">估算值，非醫療建議；有慢性病或特殊情況請問醫師、營養師。</p></details>
 
 <details class="card"><summary><span class="si"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></span>提醒與自動總結</summary>
@@ -290,9 +288,9 @@ select{-webkit-appearance:none;appearance:none;box-sizing:border-box;padding-rig
 <p class="mut">在「今天」或歷史的某一天可以選擇標記。</p></details>
 <details class="card"><summary><span class="si"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l2-5 4 10 2-5h6"/></svg></span>Health Connect</summary>
 <label class="mut" style="display:flex;gap:8px;align-items:center;margin-top:8px">同步範圍<select id="sr" style="width:auto;margin:0"><option value="30">近 30 天</option><option value="90">近 90 天</option><option value="365">近 1 年</option><option value="730">近 2 年</option><option value="1825">近 5 年</option></select></label>
-<label style="margin-top:10px">消耗熱量來源<select id="ksrc"><option value="">自動（取最高）</option></select></label>
+<div id="kcalsrc"><label style="margin-top:10px">消耗熱量來源<select id="ksrc"><option value="">自動（取最高）</option></select></label>
 <label>基礎消耗（大卡／天）<input id="rest" type="number" inputmode="numeric" placeholder="留空＝公式估算"></label>
-<p class="mut" style="margin:0 0 6px">Health Connect 只有「活動熱量」時，會再加上基礎消耗。Fit 總消耗減掉活動消耗，就是你的基礎消耗，可填在這裡。</p>
+<p class="mut" style="margin:0 0 6px">Health Connect 只有「活動熱量」時，會再加上基礎消耗。Fit 總消耗減掉活動消耗，就是你的基礎消耗，可填在這裡。</p></div>
 <details id="sd" style="margin-top:6px"><summary class="mut" id="ss"></summary><div class="mut" id="sl" style="font-size:13px"></div></details></details>
 <details class="card"><summary><span class="si"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18a4 4 0 0 1-.5-8A5.5 5.5 0 0 1 17 8.5 4.3 4.3 0 0 1 17.5 18z"/></svg></span>備份與還原</summary>
 <select id="bkr"><option value="none">只備份資料（檔案小）</option><option value="90">資料＋近 90 天照片</option><option value="all">資料＋全部照片（檔案大）</option></select>
@@ -301,7 +299,7 @@ select{-webkit-appearance:none;appearance:none;box-sizing:border-box;padding-rig
 <p class="mut" id="bkl"></p>
 <p class="mut">資料只保留最近 5 年，更早的會自動刪除。</p></details>
 <p class="mut" style="text-align:center;font-size:13px;margin-top:6px">設定改了會自動儲存</p>
-<p class="mut" style="text-align:center;font-size:12px;margin-top:4px">版本 2026.12.22-b（修正長按誤記、換日不更新等問題）　<button class="alt sm" id="obagain" style="min-height:30px;font-size:12px">重看設定引導</button></p>
+<p class="mut" style="text-align:center;font-size:12px;margin-top:4px">版本 2026.12.22-c（食物庫自動換算份數、可直接改份數、自動同步）　<button class="alt sm" id="obagain" style="min-height:30px;font-size:12px">重看設定引導</button></p>
 <p class="mut" style="text-align:center;font-size:12px;margin:2px 0 0"><span id="otainfo"></span>　<button class="alt sm" id="otachk" style="min-height:30px;font-size:12px">檢查更新</button></p>
 </section>
 </main>
@@ -330,14 +328,15 @@ select{-webkit-appearance:none;appearance:none;box-sizing:border-box;padding-rig
 <span class="lb">從食物庫加入</span><div id="mlib"></div><p class="mut" id="msum" style="margin:6px 0 0"></p>
 <div class="stk" style="padding-top:10px"><div class="row"><button id="mgo" style="flex:1">AI 分析</button><button class="alt" id="mx">取消</button></div></div></dialog>
 <dialog id="asd"><div class="sh-t">新增餐點</div><div class="tiles">
-<button class="tile" id="ta-cam"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l1.6-2.4h6.8L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.6"/></svg>拍照</button><button class="tile" id="ta-gal"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="M5 17l5-4.5 3 2.5 3-3 3 3.5"/></svg>相簿補登</button><button class="tile" id="ta-txt"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19l1-4 9.5-9.5 3 3L9 18z"/><path d="M13.5 7.5l3 3"/></svg>文字／食物庫</button><button class="tile" id="ta-lbl"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M8.5 8h7M8.5 11.5h7M8.5 15h4"/></svg>拍營養標示</button></div><button class="alt" id="ta-rt" style="width:100%;margin-top:8px">固定餐</button></dialog>
+<button class="tile" id="ta-cam"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l1.6-2.4h6.8L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.6"/></svg>拍照</button><button class="tile" id="ta-gal"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="M5 17l5-4.5 3 2.5 3-3 3 3.5"/></svg>相簿補登</button><button class="tile" id="ta-txt"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19l1-4 9.5-9.5 3 3L9 18z"/><path d="M13.5 7.5l3 3"/></svg>文字／食物庫</button><button class="tile" id="ta-lbl"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M8.5 8h7M8.5 11.5h7M8.5 15h4"/></svg>拍營養標示</button></div><button class="alt" id="ta-rt" style="width:100%;margin-top:8px">管理固定餐</button></dialog>
 <dialog id="msd"><div class="sh-t"><span>餐點</span><button class="icb" id="se-x" aria-label="關閉"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
 <img id="se-img" class="simg" alt="" hidden><div class="callout warn" id="se-err" hidden style="margin-bottom:10px;font-size:14px"></div>
 <label>名稱<input id="se-n"></label>
 <label>說明（改了可讓 AI 重新辨識）<textarea id="se-d" rows="2"></textarea></label>
 <div id="se-parts"></div>
-<div class="tm"><label>熱量 kcal<input id="se-k" type="number" inputmode="decimal"></label><label>蛋白質 g<input id="se-p" type="number" inputmode="decimal"></label></div>
-<div class="t3"><label>碳水 g<input id="se-c" type="number" inputmode="decimal"></label><label>脂肪 g<input id="se-f" type="number" inputmode="decimal"></label><label>纖維 g<input id="se-b" type="number" inputmode="decimal"></label></div>
+<div id="se-svb"><span class="lb">這餐的份數（可直接改）</span><div class="t3"><label>豆魚蛋肉<input id="sv-d" type="number" min="0" step="0.5" inputmode="decimal"></label><label>蔬菜<input id="sv-v" type="number" min="0" step="0.5" inputmode="decimal"></label><label>澱粉<input id="sv-s" type="number" min="0" step="0.5" inputmode="decimal"></label><label>油脂<input id="sv-o" type="number" min="0" step="0.5" inputmode="decimal"></label><label>水果<input id="sv-fr" type="number" min="0" step="0.5" inputmode="decimal"></label><label>乳品<input id="sv-mk" type="number" min="0" step="0.5" inputmode="decimal"></label></div></div>
+<details id="se-nut"><summary class="mut" style="margin:0 2px 10px">熱量與營養素（選填）</summary><div class="tm"><label>熱量 kcal<input id="se-k" type="number" inputmode="decimal"></label><label>蛋白質 g<input id="se-p" type="number" inputmode="decimal"></label></div>
+<div class="t3"><label>碳水 g<input id="se-c" type="number" inputmode="decimal"></label><label>脂肪 g<input id="se-f" type="number" inputmode="decimal"></label><label>纖維 g<input id="se-b" type="number" inputmode="decimal"></label></div></details>
 <span class="lb">時間</span><div class="setrow"><input id="se-t" type="time" aria-label="時間"><label class="snkp"><input type="checkbox" id="se-s">點心零食</label></div>
 <div class="acts"><button class="alt sm" id="se-ph">補照片</button><button class="alt sm" id="se-lib">存入食物庫</button><button class="alt sm" id="se-rt">設為固定餐</button><button class="alt sm danger" id="se-del">刪除</button></div><div class="stk"><div class="row"><button id="se-save" class="alt" style="flex:1">只儲存</button><button id="se-ai" style="flex:1">儲存並重新辨識</button></div>
 <p class="mut" style="margin:8px 0 0">重新辨識會依照片、說明和你改過的數字重算。</p>
