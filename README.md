@@ -8,7 +8,7 @@
 
 
 ## 最簡單：用 GitHub 雲端打包 APK（不用裝任何開發工具）
-1. 註冊／登入 github.com，建立一個新的 **Private** repository。
+1. 註冊／登入 github.com，建立一個新的 repository。App 的「線上更新」會從這個 repository 的 main 分支下載新版，所以要用 **Public**；若改成 Private，線上更新會失效，只能重裝 APK。
 2. 把這個資料夾的所有檔案（包含隱藏的 `.github` 資料夾）上傳到 repository 的 main 分支。
 3. 到 repository 的 **Actions** 分頁 → 選 **Build APK** → **Run workflow**。
 4. 約 5～10 分鐘後，點進完成的那次執行，在頁面底部 **Artifacts** 下載 `diet-coach-apk`，解壓縮得到 `app-debug.apk`。
@@ -26,6 +26,7 @@
 6. 手機端：Android 14+ 內建 Health Connect；較舊版本請到 Play 商店安裝。並確認你的手錶/運動 App（Fitbit、Samsung Health 等）已開啟寫入 Health Connect。
 
 ## 使用
+預設開啟「營養師課程」：用份數、不算熱量，每餐份數在「設定 → 營養師的每餐份數」修改。
 設定頁填入目標與 Gemini API Key（到 aistudio.google.com 免費申請，預設使用免費方案可用的 gemini-3.8-flash） → 同步 Health Connect → 拍照記錄每餐（包裝食品可以直接拍營養標示）→ 按「今日總結／本週檢討／本月檢討」。
 週、月檢討會帶入上一次的建議，檢查是否落實並調整方向。
 
@@ -33,6 +34,7 @@
 - 食物庫的「常見食物」數值來自衛生福利部食品藥物管理署「食品營養成分資料庫」（政府資料開放授權條款第1版）。
 
 ## 注意
+- 推到 main 後，已安裝的 App 開啟時會自動下載新版畫面與程式（設定頁最下面「檢查更新」）；改到 Android 權限、外掛時才需要重裝 APK。
 - API Key 存在手機本機，僅適合個人自用；若要給別人使用，請改成透過自己的後端轉發。
 - 資料都在手機本機（IndexedDB），照片會縮圖；若要換手機，請用「設定 → 備份與還原」。
 - 套件版本已鎖定在 package.json / package-lock.json。要升級時請一次升一個、在本機確認能打包，再推上 GitHub。

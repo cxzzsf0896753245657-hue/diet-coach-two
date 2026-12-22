@@ -13,16 +13,26 @@
 - `www/privacypolicy.html`：隱私權政策頁（已列出實際讀取的所有 Health Connect 資料類型與 AI 服務）。
 - `scripts/patch-android.sh`：雲端打包時執行，修補 Capacitor 產生的 Android 專案（權限、簽章、版本號、背景執行外掛的 Gradle 設定）。
 - `scripts/check-sign.sh`：打包後驗證 APK 簽章是否等於 `debug.keystore`，不一致就讓整個打包失敗。
-- `debug.keystore`：固定簽章檔，所有版本共用，才能覆蓋安裝不用重裝。**這個 repository 務必維持 Private**。
+- `debug.keystore`：固定簽章檔，所有版本共用，才能覆蓋安裝不用重裝。注意：線上更新需要 repository 是 Public（App 直接從 raw.githubusercontent.com 下載），所以這把簽章目前是公開的；使用者決定先維持 Public。
 - `.github/workflows/build-apk.yml`：push 到 main 或手動觸發就會自動打包 APK（`npm ci` 安裝鎖定版本），含背景執行外掛打包失敗時的自動降級。
 - `package.json` / `package-lock.json`：套件版本全部鎖定。注意 `@capacitor/background-runner` 最新的 4.x 需要 Capacitor 9，必須停在 3.0.0（對應 Capacitor 8）。
 - `capacitor.config.json`：App 識別碼 `com.dietcoach.app`；背景執行的 label 是 `com.dietcoach.app.background`（App 端 `BR_LABEL` 必須一致）。
 
 ## 怎麼拿到 APK
-1. 這包檔案上傳到 **Private** GitHub repository（換新 repo 也可以，版本號不會倒退）。
+1. 這包檔案上傳到 GitHub repository（要 Public 線上更新才能用；換新 repo 也可以，版本號不會倒退，但要改 app.js 的 `OTA_REPO`）。
 2. 到 Actions → Build APK → Run workflow。
 3. 跑完確認「Verify signing key」顯示「簽章一致（OK）」；Job Summary 會寫版本號，以及背景外掛是否降級。
 4. 下載 Artifacts 裡的 `diet-coach-apk`，安裝即可覆蓋舊版。
+
+## 目前狀態
+版本 **2026.12.22（全面檢查）**。
+
+### 2026.12.22 全面檢查
+- 課程（份數）模式下仍顯示熱量的地方拿掉：歷史月曆的平均攝取與「吃得比消耗少／多」顏色、年度總覽的攝取平均、歷史每天的運動強度、趨勢頁副標題、設定引導第 2、3 步的熱量建議。
+- 舊規則（每餐澱粉 ≤2、晚餐 P、每天豆魚蛋肉 9 份、喝水 2000）改成照營養師每餐份數：設定頁課程說明、趨勢圖說明、三日平衡的晚餐判斷、體重停滯提醒、AI 的 `COURSE` 規則（喝水目標改由 `svTgLine` 帶入）。
+- 固定餐從餐點建立、數字沒改時保留份數（`sv`、`parts`），課程模式下固定餐不再「沒有份數資料」。
+- 清掉用不到的程式：`svTargets` 課程分支後的死碼（含未定義的 `CPD_N`）、`CPD`、`isDinner`、`courseHtml` 的 `false?` 區塊、`renderNxt` 算了不用的提示、`plateTag` 的 `bad`、舊 CSS（`.rcr` `.rcc` `.rch` `.svs`）。「一份是多少」按鈕改用 `data-pg`（原本同一頁可能出現兩個 `id="pgopen"`）。
+- README、隱私權政策（加上檢查更新會連 GitHub）、本文件的 Private 說明改成符合現況（Public，線上更新需要）。
 
 ### 2026.12.05-b 相機鍵直接拍照
 - 右下角按鈕改成相機：點一下直接開相機，拍完直接送 AI 分析（餐別依時間判斷，不再跳出新增視窗）；長按或「今天吃了什麼」旁的「最近吃過・其他方式」打開原本的新增面板。從歷史某天補登仍會打開視窗。
@@ -34,8 +44,6 @@
 - 課程（份數）模式隱藏運動強度（只影響熱量目標）與「消耗 大卡」。
 - AI 指示改以營養師每餐份數為準。今日頁 2490px → 2013px。
 
-## 目前狀態
-版本 **2026.11.30-d（主卡左右滑動切換）**。
 
 2026.11.30-d：六大類主卡可左右滑動切換今天／早餐／午餐／晚餐（`heroGo`、#hero 的 touch 事件；內容包在 `.hsw`，`touch-action:pan-y` 讓上下捲動不受影響；水平位移 >50px 才換頁、到頭尾有阻力回彈），下方加頁面指示點。
 
