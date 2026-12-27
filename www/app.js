@@ -30,7 +30,7 @@ function upgradeDb(){
 }
 const upgraded=upgradeDb();
 const chunkOf=k=>'d:'+k.slice(0,7);
-function save(){bgSoon();if(noSave)return;clearTimeout(saveT);saveT=setTimeout(()=>flush(),250)}
+function save(){wkMemo=null;bgSoon();if(noSave)return;clearTimeout(saveT);saveT=setTimeout(()=>flush(),250)}
 async function flush(all){
   clearTimeout(saveT);if(noSave)return;
   if(useLS){try{localStorage.setItem(K,JSON.stringify(db))}catch(e){toast('儲存失敗：空間已滿')}return}
@@ -108,7 +108,7 @@ document.querySelectorAll('dialog').forEach(d=>{
   d.addEventListener('touchend',()=>{if(y0==null)return;y0=null;if(dy>90){dismissSheet(d);return}d.classList.remove('drag');if(dy>4){d.style.transition='transform .2s';d.style.transform='';setTimeout(()=>d.style.transition='',220)}});
 });
 // 沒有輸入欄位的視窗，點背景也可以關閉
-['#asd','#dlg','#cfm','#gdlg'].forEach(s=>{const d=$(s);d.addEventListener('click',e=>{if(e.target!==d)return;const r=d.getBoundingClientRect();if(e.clientY<r.top||e.clientY>r.bottom||e.clientX<r.left||e.clientX>r.right)dismissSheet(d)})});
+['#asd','#dlg','#cfm','#gdlg','#wkd'].forEach(s=>{const d=$(s);d.addEventListener('click',e=>{if(e.target!==d)return;const r=d.getBoundingClientRect();if(e.clientY<r.top||e.clientY>r.bottom||e.clientX<r.left||e.clientX>r.right)dismissSheet(d)})});
 $('#dlgx').onclick=()=>closeSheet($('#dlg'));
 // App 內的確認視窗（取代系統 confirm）
 function ask(title,msg='',ok='確定',danger=false){
@@ -360,15 +360,20 @@ const COURSE='\n\n使用者正在上營養師的 8 週減脂課程，所有建�
   +'\n- 含糖飲料可以喝但最多一週 1 次：糖每 15g 算 1 份澱粉（750cc 大杯微糖 15g、半糖 25g、少糖 35g），大杯珍珠或粉粿約 2 份澱粉；大杯鮮奶茶／拿鐵 1.5 份乳品、中杯 1 份。喝了含糖飲料或有乳品，當天正餐澱粉要等量減少（乳品 1：1）。'
   +'\n- 泡麵最多 1–2 週一次，吃的那天其他餐盡量無澱粉：選杯麵（2–3 份澱粉；袋裝 4–5 份、韓式 5–6 份）、非油炸，水煮先倒掉第一次的水、湯包少放，加蔬菜和蛋或豆腐。'
   +'\n- 飯 2/3 碗約 3 份澱粉；一般一份麵約 4 份澱粉，可以減半吃。'
+  +'\n- 一般日全穀雜糧（澱粉）每天 4–5 份、豆魚蛋肉每天 10–12 份；低碳日澱粉約 2 份、豆魚蛋肉多 2–3 份；想加快速度時一週可以有 3 天以上無澱粉，選沒有運動的日子。豆魚蛋肉挑選順序：豆製品、海鮮魚肉、雞蛋、雞肉、紅肉。'
+  +'\n- 聚餐或吃大餐：當天其他餐少澱粉、多蔬菜，控制整天的總碳水；隔天照常吃三餐，先吃蔬菜和蛋白質、澱粉少一點。油炸 1 拳頭配 1 拳頭蔬菜，那餐不吃澱粉；想吃甜的，正餐就不吃澱粉。'
+  +'\n- 52 輕卡日只是體重下降慢或連假後回升時的選項，由使用者自己選，一週最多 2 天，不連著做，不能用來補救大餐。'
+  +'\n- 外食：便當麵店少滷汁、選有青菜的；火鍋避開沙茶和火鍋料；速食去皮、加蔬菜；壽司、居酒屋避開炸物；西式避開培根香腸起司。'
+  +'\n- 最近吃得很少，或有記錄不舒服時，先回到一般份數，並建議聯絡營養師。'
   +'\n- 不計算熱量：評估與建議都用份數和餐盤，不要提熱量數字或建議增減熱量。';
 const useCourse=()=>db.p.course!==false;
 const coachSys=()=>SYS+(useCourse()?COURSE:'');
-function summaryHead(){const p=db.p,w=curWeight();return`使用者資料：目前${w??'-'}kg，目標${p.wt||'-'}kg，目標日期${p.dt||'未設定'}，身高${p.ht||'-'}cm。${tgLine()}`}
+function summaryHead(end=today()){const p=db.p,w=curWeight();return`使用者資料：目前${w??'-'}kg，目標${p.wt||'-'}kg，目標日期${p.dt||'未設定'}，身高${p.ht||'-'}cm。${tgLine()}${end>=addD(today(),-1)?wkText():''}`}
 // 提示詞用的是 runners/background.js 裡的同一份 DCJobs.buildPrompt（App 與背景共用）
 function buildReviewPrompt(kind,end){
   if(!window.DCJobs)throw Error('缺少共用程式 runners/background.js，請重新打包');
   const days={};for(let i=0;i<KNN[kind];i++){const k=addD(end,-i);days[k]=dline(k)}
-  return DCJobs.buildPrompt({head:summaryHead(),days,prev:{[kind]:latestRv(kind,end)?.text},instr:instr()},kind,end);
+  return DCJobs.buildPrompt({head:summaryHead(end),days,prev:{[kind]:latestRv(kind,end)?.text},instr:instr()},kind,end);
 }
 async function review(kind,end=today(),auto=false){
   if(!auto)toast('AI 分析中…');
@@ -383,26 +388,26 @@ async function regenDay(k){
 
 // ======================= 設定頁：每一欄改了就自動儲存 =======================
 const rmIds=['rd','rdt','rw','rwd','rwt','rm','rmd','rmt','aut','bgr'];
-const PF=['w0','wt','dt','ht','sx','by','bm','bd','act','rate','tk','tp','tc','tf','tb','course','wgoal'];
+const PF=['w0','wt','dt','ht','sx','by','bm','bd','act','rate','tk','tp','tc','tf','tb','course','wgoal','smax'];
 const readRm=()=>Object.fromEntries(rmIds.map(i=>[i,$('#'+i).type==='checkbox'?$('#'+i).checked:$('#'+i).value]));
 var bdBad=0;const readBd=()=>{const y=$('#by').value,m=$('#bm').value,d=$('#bd').value;if(!y||!m||!d)return db.p.bd||'';const dt=new Date(+y,+m-1,+d);if(dt.getMonth()!==+m-1){bdBad=1;return db.p.bd||''}return`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`};
 function saveProfile(){
   const p=db.p,v=id=>$('#'+id).value,nn=id=>v(id)===''?null:+v(id);
   bdBad=0;
-  Object.assign(p,{w0:nn('w0'),wt:nn('wt'),dt:v('dt'),ht:nn('ht'),sx:v('sx'),bd:readBd(),act:v('act'),rate:v('rate'),course:$('#course').checked,wgoal:+v('wgoal')||0,tk:+v('tk')||0,tp:+v('tp')||0,tc:+v('tc')||0,tf:+v('tf')||0,tb:+v('tb')||0,rm:readRm()});
+  Object.assign(p,{w0:nn('w0'),wt:nn('wt'),dt:v('dt'),ht:nn('ht'),sx:v('sx'),bd:readBd(),act:v('act'),rate:v('rate'),course:$('#course').checked,wgoal:+v('wgoal')||0,smax:+v('smax')||0,tk:+v('tk')||0,tp:+v('tp')||0,tc:+v('tc')||0,tf:+v('tf')||0,tb:+v('tb')||0,rm:readRm()});
   if(bdBad)toast('這個生日日期不存在，沿用原本的生日');
   save();render();
 }
 var pfT=null;
 $('#t-set').addEventListener('change',e=>{const id=e.target.id;if(PF.includes(id))saveProfile();else if(rmIds.includes(id)){saveProfile();remindSoon()}});
-$('#t-set').addEventListener('input',e=>{if(['w0','wt','ht','tk','tp','tc','tf','tb','wgoal'].includes(e.target.id)){clearTimeout(pfT);pfT=setTimeout(saveProfile,700)}});
+$('#t-set').addEventListener('input',e=>{if(['w0','wt','ht','tk','tp','tc','tf','tb','wgoal','smax'].includes(e.target.id)){clearTimeout(pfT);pfT=setTimeout(saveProfile,700)}});
 // 畫面重畫時，不覆蓋使用者正在輸入的那一欄
 function setV(id,v){const e=$('#'+id);if(e&&document.activeElement!==e)e.value=v}
 function renderSet(){
   const p=db.p;
   ['w0','wt','dt','ht','gkey','gmodel'].forEach(k=>setV(k,p[k]??''));setV('key',p.key??'');$('#prov').value=p.prov||'gemini';
   ['tk','tp','tc','tf','tb'].forEach(k=>setV(k,p[k]||''));{const[b1,b2,b3]=(p.bd||'--').split('-');setV('by',b1||'');setV('bm',b2?+b2:'');setV('bd',b3?+b3:'')}
-  setV('sx',p.sx||'f');setV('act',p.act||'1.375');setV('rate',p.rate||'0.5');$('#course').checked=p.course!==false;setV('wgoal',p.wgoal||'');{const cm=useCourse();$('#kcalset').hidden=$('#kcalsrc').hidden=cm;$('#nutttl').textContent=cm?'每餐份數與課程':'每日營養目標'}$('#wgoal').placeholder=useCourse()?3000:2000;renderPlanEdit();
+  setV('sx',p.sx||'f');setV('act',p.act||'1.375');setV('rate',p.rate||'0.5');$('#course').checked=p.course!==false;setV('wgoal',p.wgoal||'');setV('smax',p.smax||'');$('#smaxl').hidden=!useCourse();{const cm=useCourse();$('#kcalset').hidden=$('#kcalsrc').hidden=cm;$('#nutttl').textContent=cm?'每餐份數與課程':'每日營養目標'}$('#wgoal').placeholder=useCourse()?3000:2000;renderPlanEdit();
   if(p.rm)rmIds.forEach(i=>{const e=$('#'+i);if(document.activeElement===e)return;e.type==='checkbox'?e.checked=(p.rm[i]===undefined?true:p.rm[i]):e.value=p.rm[i]??e.value});
   const n=Object.keys(db.days).length;$('#bkl').textContent=(db.lastBackup?`上次備份：${db.lastBackup}`:'還沒備份過')+(n>14&&(!db.lastBackup||Date.now()-new Date(db.lastBackup)>30*864e5)?'｜建議現在備份':'');
   const sl=db.syncLog;$('#ss').textContent=sl?`上次同步 ${sl.at}｜成功 ${sl.ok.length} 項${sl.fails.length?`｜失敗 ${sl.fails.length} 項`:''}`:'尚未同步';
@@ -809,7 +814,7 @@ function applyAI(m,r){m.ai=applyShare(r.ai,m.share);delete m.aiErr;if(r.q)m.q=r.
 // 記完一餐立刻回報：這餐幾大卡、今天累積與剩餘、蛋白質還差多少
 function mealReport(k,m){
   const a=m.ai;if(!a)return;
-  if(useCourse()){let s=`「${a.name}」`+(a.sv?svTxt(a.sv):'已記錄（沒有份數資料）');const T=svTargets(targets(k)),{v}=svDay(day(k)),lim=T?starchLim(k,T,v):0;
+  if(useCourse()){let s=`「${a.name}」`+(a.sv?svTxt(a.sv):'已記錄（沒有份數資料）');const T=svTargets(targets(k),k),{v}=svDay(day(k)),lim=T?starchLim(k,T,v):0;
     if(k===today()&&T&&a.sv)s+=`｜今天澱粉 ${v.s}/${lim}${v.s>lim?'（超過）':''}，豆魚蛋肉${v.d>=T.day.d?'已達標':`還差 ${T.day.d-v.d} 份`}`;
     return toast(s,k===today()?{label:'看份數',fn:()=>{showTab('today');setTimeout(()=>$('#nxt').scrollIntoView({behavior:'smooth',block:'center'}),80)}}:undefined)}
   if(a.kcal==null)return;let s=`「${a.name}」${a.kcal} 大卡`;const tg=k===today()&&targets(k);
@@ -1133,7 +1138,7 @@ const dateStr=()=>{const d=new Date();return`${d.getMonth()+1}月${d.getDate()}�
 function mealRow(k,m){
   const a=m.ai,b=busy.has(m),nm=a?.name||(b?'AI 辨識中…':m.aiErr?'辨識失敗':'未分析'),kc=a?.kcal;
   const cm=useCourse(),macro=a&&cm?(a.sv?svTxt(a.sv):'沒有份數資料'):a?[a.protein_g!=null?`蛋白質 ${a.protein_g}g`:'',a.carb_g!=null?`碳水 ${a.carb_g}g`:'',a.fat_g!=null?`脂肪 ${a.fat_g}g`:''].filter(Boolean).join('　'):(b?'通常 5～20 秒':m.aiErr?m.aiErr.slice(0,24):'點一下編輯');
-  return`<button class="mrow${b?' busy':''}" data-mo="${k}|${m.id}">${m.imgId?`<img data-img="${m.imgId}" alt="">`:`<span class="mimg">${IC('bowl',26)}</span>`}<span class="mmain"><b>${esc(nm)}</b><span class="mut">${m.t}${m.rid?'<i class="tag g">固定</i>':''}${isSnack(m)?'<i class="tag">點心</i>':''}${m.share?`<i class="tag">吃了${SHL[String(m.share)]||''}</i>`:''}${plateTag(m)}${m.q?'<i class="tag">待確認</i>':''}　${esc(macro)}</span></span><span class="mk">${cm&&a?starchCell(m):`<b>${kc!=null?kc:'-'}</b><span>大卡</span>`}</span></button>`;
+  return`<button class="mrow${b?' busy':''}" data-mo="${k}|${m.id}">${m.imgId?`<img data-img="${m.imgId}" alt="">`:`<span class="mimg">${IC('bowl',26)}</span>`}<span class="mmain"><b>${esc(nm)}</b><span class="mut">${m.t}${m.rid?'<i class="tag g">固定</i>':''}${isSnack(m)?'<i class="tag">點心</i>':''}${m.share?`<i class="tag">吃了${SHL[String(m.share)]||''}</i>`:''}${plateTag(m)}${m.q?'<i class="tag">待確認</i>':''}　${esc(macro)}</span></span><span class="mk">${cm&&a?starchCell(m,k):`<b>${kc!=null?kc:'-'}</b><span>大卡</span>`}</span></button>`;
 }
 function dayCard(k){
   const d=db.days[k]||{meals:[]},rv=rvFind('day',k);
@@ -1188,7 +1193,7 @@ function renderToday(){
   // 剛產生新總結時自動展開它；其他時候保留使用者自己展開／收合的狀態
   el.innerHTML=rv.map(r=>`<details class="card" data-k="${r.kind}" ${(fresh?r.kind===nw.kind:op.has(r.kind))?'open':''}><summary><span class="si">${IC('spark',20)}</span><span style="display:grid;line-height:1.25"><b>${KN[r.kind]}</b><span class="mut" style="font-weight:400">${r.date}</span></span></summary><div class="md">${mdHtml(r.text)}</div></details>`).join('');}
   {const p=hxItems(d).filter(([a])=>a!=='體脂');$('#hxd').innerHTML=p.length?`<div class="hx">${p.map(([a,b])=>`<span>${esc(a)} <b>${esc(b)}</b></span>`).join('')}</div>`:'<p class="mut">今天還沒有睡眠、心率等數據，同步後會顯示在這裡</p>'}
-  renderHero();renderTagRow();renderEx();renderWater();renderNxt();renderTip();
+  renderHero();renderTagRow();renderEx();renderWater();renderNxt();renderWk();renderTip();
 }
 document.addEventListener('click',e=>{
   const ak=e.target.closest('[data-addk]');if(ak){openAddFor(ak.dataset.addk);return}
@@ -1200,7 +1205,7 @@ document.addEventListener('click',e=>{
 // ======================= 營養師課程：份數、餐盤、喝水 =======================
 const svTxt=v=>[['s','澱粉'],['d','豆魚蛋肉'],['v','蔬菜'],['o','油脂'],['fr','水果'],['mk','乳品']].filter(([k])=>v[k]>0||k==='s'||k==='d').map(([k,l])=>`${l} ${+(+v[k]||0).toFixed(1)}`).join('・')+' 份';
 // 餐點右邊：澱粉吃了幾份／這餐計畫幾份（點心沒有計畫，只顯示份數）
-function starchCell(m){const v=m.ai.sv,pm=v&&!isSnack(m)&&svTargets(targets())?.meals[mslot(m)],ov=pm&&v.s>pm.s+.25;
+function starchCell(m,k){const v=m.ai.sv,pm=v&&!isSnack(m)&&svTargets(targets(),k)?.meals[mslot(m)],pd=pm&&k===today()&&weekPlan()?.today,ov=pm&&v.s>pm.s+.25&&!(pd&&pd.type!=='N'&&svDay(day(k)).v.s<=pd.day.s);   // 低碳日看整天總量，不挑單餐
   return`<b${ov?' class="ovt"':''}>${v?v.s:'-'}${pm?`<small>/${pm.s}</small>`:''}</b><span>${ov?'澱粉超過':'澱粉份'}</span>`}
 const plateTag=m=>m.ai?.sv&&!useCourse()?`<i class="tag ok">澱粉 ${m.ai.sv.s} 份</i>`:'';
 function svDay(d,slot){const v={s:0,d:0,v:0,fr:0,mk:0,o:0,plant:0,white:0,red:0,proc:0,egg:0,hiF:0,lo:0,mid:0,drink:0,noodle:0};let n=0,miss=0;
@@ -1208,8 +1213,8 @@ function svDay(d,slot){const v={s:0,d:0,v:0,fr:0,mk:0,o:0,plant:0,white:0,red:0,
   Object.keys(v).forEach(k=>v[k]=Math.round(v[k]*2)/2);return{v,n,miss}}
 function svLine(d){const{v,n}=svDay(d),w=d.water;return(n?`份數：澱粉${v.s}/豆魚蛋肉${v.d}(豆${v.plant}、白肉${v.white}、紅肉${v.red}、加工肉${v.proc}、蛋${v.egg}；高脂以上${v.hiF})/蔬菜${v.v}/水果${v.fr}/乳品${v.mk}/油脂${v.o}｜`:'')+(w?`喝水${w}ml｜`:'')}
 // 假日後週一體重回升：整天澱粉 0–2 份，直到回到前兩週的低點
-// 今天的澱粉上限：課程每天 4 份（低碳日 2 份），有乳品就 1：1 扣掉
-function starchLim(k,T,v){const base=rebound()&&k===today()?2:T.day.s;return Math.max(0,base-(useCourse()?v.mk||0:0))}
+// 今天的澱粉上限：照一週規劃，有乳品就 1：1 扣掉
+function starchLim(k,T,v){return Math.max(0,T.day.s-(useCourse()?v.mk||0:0))}
 function rebound(){
   if(!useCourse())return null;const t=today(),mon=addD(t,-((new Date(t+'T00:00').getDay()+6)%7)),wm=db.days[mon]?.weight;if(wm==null)return null;
   let low=null;for(let i=1;i<=14;i++){const w=db.days[addD(mon,-i)]?.weight;if(w!=null&&(low==null||w<low))low=w}
@@ -1224,11 +1229,11 @@ const planOf=()=>{const P=db.p.plan||{};return Object.fromEntries(MSL.map(n=>[n,
 const wGoal=()=>db.p.wgoal||(useCourse()?3000:2000);
 function coursePg(){if(!useCourse())return undefined;const P=planOf();return MSL.reduce((a,n)=>a+P[n].d*7+P[n].s*2+P[n].v,0)}
 const MSL=['早餐','午餐','晚餐'],MSP={早餐:.3,午餐:.35,晚餐:.35},MSV={早餐:1,午餐:2,晚餐:2};
-function svTargets(tg){
+// 有給 k 而且是今天：用一週規劃排的份數；其他時候是一般日
+function svTargets(tg,k){
   const c=useCourse(),veg=5;if(!c&&!tg?.kcal)return null;tg=tg||{};
-  if(c){const P=planOf(),meals={},day={s:0,d:0,v:0,o:0,lo:0,mid:0,fr:0,mk:0};
-    MSL.forEach(n=>{const x=P[n];meals[n]={s:x.s,d:x.d,v:x.v,o:x.o,lo:x.lo,mid:Math.max(0,x.d-x.lo),pl:x.pl};['s','d','v','o','lo','mid'].forEach(f=>day[f]+=meals[n][f])});
-    return{day,meals}}
+  if(c){const p=k&&k===today()?weekPlan()?.today:null;if(p)return{day:{...p.day},meals:p.meals,plan:p};
+    const meals=typeMeals('N');return{day:sumMeals(meals),meals}}
   // 沒有上課程：澱粉依碳水目標換算，豆魚蛋肉＝(蛋白質目標 − 澱粉×2 − 蔬菜×1)÷7（代換表裡澱粉 1 份含蛋白質 2g、蔬菜 1g）
   const s=Math.max(0,Math.round(((tg.c||0)-veg*5)/15*2)/2),d=Math.max(0,Math.round(((tg.p||0)-s*2-veg)/7*2)/2);
   const meals={};MSL.forEach(n=>meals[n]={s:Math.round(s*(n==='午餐'?.4:.3)*2)/2,d:Math.round(d*MSP[n]*2)/2,v:MSV[n]});
@@ -1243,14 +1248,14 @@ function svTable(k,T){
   return`<table class="svt"><tr><th></th><th>澱粉</th><th>豆魚蛋肉</th><th>蔬菜</th><th>油脂</th></tr>${MSL.map(n=>row(n,T.meals[n],n==='晚餐'&&T.meals[n].s===0?'晚餐 P':n)).join('')}${E['其他']?row('其他',null,'點心'):''}<tr class="tot">${row('今天',{...T.day,s:starchLim(k,T,svDay(d).v)}).slice(4)}</table>`
     +`<p class="mut" style="font-size:12px;margin:4px 2px 0">已吃／需要（份）。澱粉依每日碳水目標換算、豆魚蛋肉依蛋白質目標換算；蔬菜每天 5 份、每餐至少 1 份；油脂（烹調油、醬料、堅果）每天 3–7 茶匙。<button type="button" class="lnk" data-pg="1" style="font-size:12px">一份是多少？</button>${d.meals.some(m=>m.ai&&!m.ai.sv)?'有些餐點沒有份數資料（舊紀錄），沒算進去。':''}</p>`;
 }
-function svTgLine(){const T=svTargets(targets());if(!T)return'';return`\n營養師設定的份數目標：每天澱粉${T.day.s}份、豆魚蛋肉${T.day.d}份、蔬菜${T.day.v}份、油脂${T.day.o}份${T.day.fr===0?'、水果0份、乳品0份':''}；每餐：${MSL.map(n=>{const m=T.meals[n];return`${n}${m.pl?m.pl+'餐盤 ':''}澱粉${m.s}/豆魚蛋肉${m.d}${m.lo!=null?`（低脂${m.lo}、中脂${m.mid}）`:''}/蔬菜${m.v}/油脂${m.o??'-'}`}).join('，')}。每天喝水目標 ${wGoal()} ml。照這些份數評估與建議。`}
+function svTgLine(){const T=svTargets(targets());if(!T)return'';return`\n營養師設定的份數目標（一般日）：每天澱粉${T.day.s}份、豆魚蛋肉${T.day.d}份、蔬菜${T.day.v}份、油脂${T.day.o}份${T.day.fr===0?'、水果0份、乳品0份':''}；每餐：${MSL.map(n=>{const m=T.meals[n];return`${n}${m.pl?m.pl+'餐盤 ':''}澱粉${m.s}/豆魚蛋肉${m.d}${m.lo!=null?`（低脂${m.lo}、中脂${m.mid}）`:''}/蔬菜${m.v}/油脂${m.o??'-'}`}).join('，')}。每天喝水目標 ${wGoal()} ml。照這些份數評估與建議；本週規劃有另外排的日子，照規劃的份數。`}
 function courseHtml(k){
-  const T=svTargets(targets(k)),d=day(k),{v}=svDay(d),W=[];if(!T)return'';
+  const T=svTargets(targets(k),k),d=day(k),{v}=svDay(d),W=[];if(!T)return'';
   if(!useCourse())return`<div class="crs"><b>每日每餐需要的份數</b>${svTable(k,T)}</div>`;const rb=rebound();
-  if(rb)W.push(`週一體重比前兩週低點多 ${rb.up} kg：照課程，今天整天澱粉 0–2 份，直到回到 ${rb.low} kg（今天已吃 ${v.s} 份）。`);
+  if(rb&&T.plan?.code==='reb')W.push(`週一體重比前兩週低點多 ${rb.up} kg：照課程，今天整天澱粉 0–2 份，直到回到 ${rb.low} kg（今天已吃 ${v.s} 份）。`);
   d.meals.forEach(m=>{const sv=m.ai?.sv;if(!sv)return;const nm=`${m.t}「${m.ai.name}」`;
     const pm=!isSnack(m)&&T.meals[mslot(m)];
-    if(pm&&sv.s>pm.s+.25)W.push(`${nm}澱粉 ${sv.s} 份，超過${mslot(m)}的 ${pm.s} 份${pm.s===0?'（P 餐盤，無澱粉）':''}。`);
+    if(pm&&sv.s>pm.s+.25&&(!T.plan||T.plan.type==='N'||v.s>T.day.s))W.push(`${nm}澱粉 ${sv.s} 份，超過${mslot(m)}的 ${pm.s} 份${pm.s===0?'（P 餐盤，無澱粉）':''}。`);
     const meat=(sv.white||0)+(sv.red||0)+(sv.proc||0);if(meat>3)W.push(`${nm}肉類約 ${meat} 份，一餐的肉不要超過一個掌心大（約 2–3 份）。`);
     if(pm&&pm.v>0&&sv.v<1)W.push(`${nm}沒有蔬菜，每餐至少 1 份（葉菜約 1/2 碗）。`)});
   const cnt=(n,f)=>{let c=0;for(let i=0;i<n;i++){const x=db.days[addD(k,-i)];if(x&&svDay(x).v[f])c++}return c};
@@ -1275,7 +1280,7 @@ let heroTab='今天';
 const CAT=[['d','豆魚蛋肉','#9b7fe0','肉'],['v','蔬菜','#4caf72','菜'],['s','全穀雜糧','#b8894a','穀'],['o','油脂堅果','#e2a92b','油'],['fr','水果','#e8737a','果'],['mk','乳品','#4f8fe0','奶']];
 // 課程模式的上方主卡（參考營養師 App）：今天／早餐／午餐／晚餐分頁，六大類 已吃／目標，超過打驚嘆號
 function renderHeroSv(){
-  const k=today(),d=day(k),el=$('#hero'),T=svTargets(targets(k)),meal=heroTab!=='今天'?heroTab:null,all=svDay(d),{v,miss}=meal?svDay(d,meal):all;
+  const k=today(),d=day(k),el=$('#hero'),T=svTargets(targets(k),k),meal=heroTab!=='今天'?heroTab:null,all=svDay(d),{v,miss}=meal?svDay(d,meal):all;
   const tg=meal?{...T.meals[meal],fr:0,mk:0}:{...T.day,s:starchLim(k,T,all.v)},w=d.water||0,wg=wGoal();
   const tabs=`<div class="htabs" role="tablist">${['今天',...MSL].map(t=>`<button role="tab" aria-selected="${t===heroTab}" class="${t===heroTab?'on':''}" data-htab="${t}">${t}</button>`).join('')}</div>`;
   let top;
@@ -1285,9 +1290,10 @@ function renderHeroSv(){
   const tiles=CAT.map(([f,l,c,ch])=>{const x=Math.round((v[f]||0)*2)/2,t=tg[f]??0,ov=f!=='v'&&x>t+.25,pct=t?Math.min(100,x/t*100):(x?100:0);
     const sub=f==='d'&&tg.lo!=null?`<div class="csub">低脂 <b class="${v.lo>tg.lo+.25?'ovt':''}">${half(v.lo)}</b>/${tg.lo}・中脂 <b class="${v.mid>tg.mid+.25?'ovt':''}">${half(v.mid)}</b>/${tg.mid}</div>`:'';
     return`<div class="ct"><span class="ci" style="background:${c}">${ch}</span>${ov?'<i class="cx" aria-label="超過">!</i>':''}<span class="cl">${l}</span><b class="${ov?'ovt':''}">${x} <small>/ ${t}</small></b><div class="cb"><i style="background:${ov?'var(--warn)':c}" ${aw('ct'+f,pct)}></i></div>${sub}</div>`}).join('');
-  const lim=starchLim(k,T,all.v),why=!meal&&lim!==T.day.s?`<div class="hero-note">今天澱粉上限 ${lim} 份（${[rebound()?'低碳日':'',all.v.mk?`乳品 ${all.v.mk} 份 1：1 扣掉`:''].filter(Boolean).join('、')}）</div>`:'';
+  const lim=starchLim(k,T,all.v),why=!meal&&lim!==T.day.s?`<div class="hero-note">今天澱粉上限 ${lim} 份（乳品 ${all.v.mk} 份 1：1 扣掉）</div>`:'';
+  const pd=!meal&&T.plan&&(T.plan.type!=='N'||T.plan.code)?`<div class="hero-note" style="opacity:.95"><b>${PT[T.plan.type]}</b>　${esc(T.plan.why)}</div>`:'';
   const TT=['今天',...MSL],dots=`<div class="hdots" aria-hidden="true">${TT.map(t=>`<i class="${t===heroTab?'on':''}"></i>`).join('')}</div>`;
-  el.innerHTML=tabs+`<div class="hsw">${top}<div class="cgrid">${tiles}</div>${why}${miss?`<div class="hero-note">有 ${miss} 餐沒有份數資料（舊紀錄），沒算進去</div>`:''}${dots}</div>`;
+  el.innerHTML=tabs+`<div class="hsw">${top}<div class="cgrid">${tiles}</div>${pd}${why}${miss?`<div class="hero-note">有 ${miss} 餐沒有份數資料（舊紀錄），沒算進去</div>`:''}${dots}</div>`;
   el.querySelectorAll('[data-htab]').forEach(b=>b.onclick=()=>heroGo(TT.indexOf(b.dataset.htab)));
   animate(el);
 }
@@ -1317,7 +1323,7 @@ function renderPlanEdit(force){
   <p class="mut" style="font-size:12px;margin:4px 2px 8px">照營養師 App「早餐／午餐／晚餐 詳細數據」的六大類目標填。水果、乳品目前都是 0。<button type="button" class="lnk" id="planrs" style="font-size:12px">恢復預設</button></p>`;
   el.oninput=e=>{const x=e.target.closest('[data-pn]');if(!x)return;const P2=db.p.plan||{};P2[x.dataset.pn]={...(P2[x.dataset.pn]||{}),[x.dataset.pf]:x.dataset.pf==='pl'?x.value:Math.max(0,+x.value||0)};db.p.plan=P2;save();render()};
   el.onchange=e=>{const x=e.target.closest('[data-pn]');if(x)x.value=planOf()[x.dataset.pn][x.dataset.pf]};
-  $('#planrs').onclick=()=>{delete db.p.plan;save();renderPlanEdit(true);render();toast('已恢復營養師 11/28 的設定')};
+  $('#planrs').onclick=()=>{delete db.p.plan;save();renderPlanEdit(true);render();toast('已恢復預設的每餐份數')};
 }
 
 function renderWater(){
@@ -1327,6 +1333,153 @@ function renderWater(){
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-wa]');if(!b)return;const d=day(today()),g=wGoal(),was=d.water||0;
   d.water=Math.max(0,was+(+b.dataset.wa));if(!d.water)delete d.water;save();renderWater();if(useCourse())renderHero();if(was<g&&(d.water||0)>=g)toast(`今天喝水達標 ${g} ml`)});
+
+// ======================= 一週規劃：看這週吃了什麼，決定後面幾天怎麼吃 =======================
+// 規則全部來自營養師的課程建議，不會比營養師的說法更嚴格：
+// 一般日澱粉 4–5 份；低碳日 2 份、豆魚蛋肉多 2 份；無澱粉日 0 份、豆魚蛋肉多 3 份；52 輕卡日一週最多 2 天、只能自己選。
+// db.wk：lab＝使用者改過的「這天算什麼」、un＝不舒服、pick＝使用者替某天選的餐盤方向。沒有存規劃結果，每次畫面更新都重算。
+const PT={N:'一般日',L:'低碳日',P:'無澱粉日',V:'52 輕卡日',B:'聚餐日'},LB={norm:'一般',hi:'高碳',big:'大餐',light:'52 輕卡',low:'吃很少',part:'沒記完'};
+const FEAST=/聚餐|大餐|吃到飽|喜宴|喜酒|尾牙|春酒|合菜|辦桌|buffet/i,UNWELL=/不舒服|不適|生病|感冒|發燒|頭暈|暈眩|虛弱|胃痛|拉肚子|嘔吐/;
+const WK=()=>{const w=db.wk??={};w.lab??={};w.un??={};w.pick??={};return w};
+const sCap=()=>+db.p.smax>0?+db.p.smax:5;
+const ptn=t=>(t==='V'?' ':'')+PT[t];
+const plOf=s=>s<=0?'P':s<=1?'A+':s<=2?'A':'N';
+// 估算熱量只在程式內部用來判斷吃得多或少，畫面不顯示
+const svK=v=>(v.s||0)*70+(v.d||0)*65+(v.v||0)*25+(v.o||0)*45+(v.fr||0)*60+(v.mk||0)*120;
+const mdk=k=>`${+k.slice(5,7)}/${+k.slice(8)}`,wd1=k=>'日一二三四五六'[new Date(k+'T00:00').getDay()];
+// 把一天的澱粉減到上限：先減晚餐，再減早午餐裡比較多的那一餐
+function trimS(M,cap){
+  let tot=MSL.reduce((a,n)=>a+M[n].s,0);const cut=n=>{const x=Math.min(.5,M[n].s);M[n].s-=x;tot-=x};
+  while(tot>cap+.01)cut(M.晚餐.s>0?'晚餐':M.早餐.s>M.午餐.s?'早餐':'午餐');
+  return M;
+}
+// 某種日子的每餐份數。N 從營養師的每餐份數表來，其他種類再從 N 調整
+function typeMeals(t,cap){
+  const P=planOf(),M={};MSL.forEach(n=>M[n]={s:P[n].s,d:P[n].d,v:P[n].v,o:P[n].o,lo:P[n].lo});
+  const more=L=>L.forEach(n=>{M[n].d++;M[n].lo++});   // 多吃的豆魚蛋肉算低脂
+  if(t==='V'){[['早餐',3,0,0],['午餐',3,1,1],['晚餐',2,1,1]].forEach(([n,d,v,o])=>M[n]={s:0,d,v,o,lo:d-1})}
+  else{trimS(M,Math.min(sCap(),cap??99));
+    if(t==='L'){trimS(M,2);more(['午餐','晚餐'])}
+    else if(t==='P'){trimS(M,0);more(MSL)}
+    else if(t==='B'){trimS(M,4);const a=MSL.reduce((x,n)=>x+M[n].s,0);M.早餐.s=Math.min(1,a);M.午餐.s=0;M.晚餐.s=Math.max(0,a-M.早餐.s)}}
+  MSL.forEach(n=>{const m=M[n];m.mid=Math.max(0,m.d-m.lo);m.pl=t!=='V'&&m.s===P[n].s?P[n].pl:plOf(m.s)});
+  return M;
+}
+function sumMeals(meals){const day={s:0,d:0,v:0,o:0,lo:0,mid:0,fr:0,mk:0};MSL.forEach(n=>['s','d','v','o','lo','mid'].forEach(f=>day[f]+=meals[n][f]));return day}
+// 這一天實際吃得怎樣。沒有紀錄就是「沒紀錄」，不會當成吃很少
+function dayInfo(k){
+  const d=db.days[k]||{meals:[]},W=WK(),t=today(),M=(d.meals||[]).filter(m=>m.ai),{v}=svDay(d),past=k<t,r={k,v,n:M.length,past,un:!!W.un[k]||tagHit(d,UNWELL)};
+  let kc=0,unk=0;const S={};
+  M.forEach(m=>{const a=m.ai,x=a.sv||{},q=a.kcal??(a.sv?svK(a.sv):null);if(q==null){unk++;return}kc+=q;const n=isSnack(m)?'點心':mslot(m),b=S[n]??={s:0,d:0,o:0,k:0};b.s+=x.s||0;b.d+=x.d||0;b.o+=x.o||0;b.k+=q});
+  const base=sumMeals(typeMeals('N')),carb=v.s+v.fr+v.mk;r.kc=kc;r.carb=carb;   // 水果、乳品也算進醣（乳品 1：1）
+  r.hi=carb>=sCap()+1.5;
+  r.big=tagHit(d,FEAST)||M.some(m=>FEAST.test((m.ai.name||'')+(m.desc||'')))||
+    Object.values(S).some(b=>((b.s>=4)+(b.d>=6)+(b.o>=4)>=2||b.d>=8||b.k>=1000)&&(kc>svK(base)*1.1||b.k>=1200));
+  if(past&&!r.hi&&!r.big){
+    const main=Object.keys(S).filter(n=>MSL.includes(n)),chose=W.pick[k]==='V';
+    if(chose&&(!M.length||(kc<=800&&v.s<=1)))r.light=true;
+    else if(!M.length)r.none=true;
+    else if(unk)r.part=true;
+    else if(M.length>=2&&v.s<=1&&kc>=400&&kc<=800&&(main.includes('晚餐')||M.length>2))r.light=true;   // 晚餐沒記時分不出是 52 還是漏記
+    else if(kc<1000){if(main.length>=2&&main.includes('晚餐'))r.low=true;else r.part=true}
+  }
+  if(past&&M.length&&!unk&&!r.light&&!r.low&&!r.part&&v.s<=2)r.lc=v.s<=.5?2:1;
+  r.auto=lbOf(r);
+  const L=W.lab[k];
+  if(L){const hi=r.hi;['hi','big','light','low','none','part','lc'].forEach(f=>delete r[f]);if(L!=='norm')r[L]=true;if(L==='big'&&hi)r.hi=true;r.fix=true}
+  r.lbl=lbOf(r);return r;
+}
+const tagHit=(d,re)=>(d?.tags||[]).some(t=>re.test(tagN(t)));
+const lbOf=r=>r.big?(r.hi?'大餐・高碳':'大餐'):r.hi?'高碳':r.light?'52 輕卡':r.low?'吃很少':r.none?'沒紀錄':r.part?'沒記完':r.lc===2?'無澱粉':r.lc?'低碳':r.past?'一般':'';
+var wkMemo=null;
+function weekPlan(){
+  if(!useCourse())return null;if(wkMemo)return wkMemo;
+  const t=today(),mon=wkStart(t),W=WK(),I={};for(let i=13;i>=0;i--){const k=addD(t,-i);I[k]=dayInfo(k)}
+  let end=addD(mon,6);while(end<addD(t,3))end=addD(end,1);   // 週末時多排到下週，至少看得到後面 3 天
+  const S={...I},reb=rebound(),days=[],less=x=>!!(x&&(x.light||x.low)),cnt=(a,b,f)=>{let c=0;for(let k=a;k<=b;k=addD(k,1))if(S[k]&&f(S[k]))c++;return c};
+  for(let k=t;k<=end;k=addD(k,1)){
+    const y=addD(k,-1),p=S[y]||{},me=k===t?I[t]:{},isT=k===t,ys=isT?'昨天':'前一天',hiN=cnt(wkStart(k),y,x=>x.hi),low7=cnt(addD(k,-6),y,less),un=me.un||(p.un&&'y');
+    let type='N',cap,why,code='';
+    if(un){code='un';why=`${un==='y'?ys+'不舒服':'身體不舒服'}，先照一般份數吃，不安排低碳或 52`}
+    else if(less(p)){code='low';if(hiN)cap=4;why=`${ys}${p.light?'是 52 輕卡日':'吃得很少'}，${isT?'今天':'這天'}回到一般份數`+(hiN?'，這週有高碳日，所以澱粉取 4 份':'')}
+    else if(low7>=3){code='low7';why='最近 7 天有 3 天以上吃得很少，先回到一般份數'}
+    else if(p.big){type='L';code='big';why=`${ys}${p.plan?'聚餐':'吃了大餐'}，${isT?'今天':'這天'}正常吃三餐：先吃蔬菜和蛋白質，澱粉少一點`}
+    else if(hiN){type='L';code='hi';why=`這週已經有 ${hiN} 天高碳，剩下的天數維持低碳`}
+    else if(p.hi){type='L';code='hi';why=`${ys}是高碳日，${isT?'今天':'這天'}澱粉少一點`}
+    else if(reb&&wkStart(k)===mon){type='L';code='reb';why=`週一體重比前兩週低點多 ${reb.up} kg，澱粉 0–2 份，直到回到 ${reb.low} kg`}
+    else if(p.none||p.part){code='none';why=`${ys}${p.none?'沒有紀錄':'沒有記完'}，先照一般日；補記後會自動重算`}
+    else why='照營養師的一般份數，澱粉一天 4–5 份';
+    // 哪些方向現在不能選，以及原因
+    const no={};
+    if(un)no.L=no.P=no.V='不舒服的時候先照一般份數吃';
+    else if(less(p))no.L=no.P=no.V='前一天已經吃得少，這天要回到一般份數';
+    else if(low7>=3)no.L=no.P=no.V='最近吃得少的天數比較多，先回到一般份數';
+    if(!no.V){const wkN=cnt(wkStart(k),y,less);
+      if(wkN>=2)no.V='這週 52 或吃很少的日子已經有 2 天，營養師說一週最多 2 天';else if(low7>=2)no.V='最近 7 天已經有 2 天，一週最多 2 天';
+      else if(p.big)no.V='大餐隔天先正常吃，不用吃很少來補';else if(p.none||p.part)no.V='前一天沒有完整紀錄，先照一般日';
+      else if(isT&&(me.hi||me.big||me.carb>1))no.V='今天已經吃到澱粉了，改天再做'}
+    const pk=W.pick[k],auto=type;let note='';
+    if(pk&&PT[pk]){if(no[pk])note=`原本選的${ptn(pk)}先取消：${no[pk]}`;else if(pk!==type||pk==='V'){type=pk;cap=undefined;code='pick';why={N:'你選的一般日',L:'你選的低碳日',P:'你選的無澱粉日，豆魚蛋肉多吃 3 份',V:'你選的 52 輕卡日，隔天會回到一般份數',B:'這天有聚餐：其他餐先少吃澱粉、多吃蔬菜'}[pk]}}
+    const meals=typeMeals(type,cap);let now='';
+    if(isT&&(me.hi||me.big))now=`今天已經${me.big?'吃了大餐':'是高碳日'}，剩下的餐先吃蔬菜和蛋白質、不加澱粉，不用刻意不吃`;
+    days.push({k,type,auto,code,why:now||why,why0:why,note,no,meals,day:sumMeals(meals),pick:!!pk&&!note,isT});
+    if(isT){S[t]={...I[t]};if(type==='V'&&!I[t].fix)S[t].light=true;if(type==='B'&&!S[t].big){S[t].big=true;S[t].plan=true}}
+    else S[k]={k,light:type==='V',big:type==='B',plan:true};
+  }
+  const past=[];for(let k=mon;k<=t;k=addD(k,1))past.push(I[k]);
+  const c=f=>past.filter(f).length,l7=cnt(addD(t,-6),t,x=>less(x)&&!x.plan),A=I[addD(t,-1)],B=I[addD(t,-2)],l2=less(A)&&less(B)&&(A.low||B.low);
+  const st={hi:c(x=>x.hi),big:c(x=>x.big),light:c(x=>x.light),low:c(x=>x.low),none:c(x=>x.none&&x.past),part:c(x=>x.part),zero:c(x=>x.lc===2)};
+  const alert=I[t].un||I[addD(t,-1)].un?'有記錄到不舒服：先照一般份數吃，把狀況告訴你的營養師。症狀明顯或一直沒好，請去看醫生。'
+    :l7>=3||l2?`最近 7 天有 ${l7} 天吃得很少。接下來先回到一般份數，也跟你的營養師說一聲。`:'';
+  wkMemo={mon,end,I,days,st,alert,today:days[0],opt52:!alert&&!!(reb||plateau())&&days.some(d=>!d.no.V&&d.type!=='V')};
+  queueMicrotask(()=>{wkMemo=null});return wkMemo;
+}
+const svShort=d=>`澱粉 ${d.s}・豆魚蛋肉 ${d.d}・蔬菜 ${d.v}・油脂 ${d.o}`,plShort=m=>MSL.map(n=>n[0]+' '+m[n].pl).join('・');
+function wkStat(P){const s=P.st,L=[];if(s.hi)L.push(`高碳 ${s.hi} 天`);if(s.big)L.push(`大餐 ${s.big} 天`);if(s.light)L.push(`52 輕卡 ${s.light}/2 天`);if(s.zero)L.push(`無澱粉 ${s.zero} 天`);if(s.low)L.push(`吃很少 ${s.low} 天`);if(s.none)L.push(`${s.none} 天沒紀錄`);if(s.part)L.push(`${s.part} 天沒記完`);return L.length?'這週到目前：'+L.join('、'):P.mon===today()?'新的一週開始了':'這週目前沒有高碳、大餐或 52'}
+// 給 AI 的同一份規劃，讓總結、配餐和畫面說法一致
+function wkText(){
+  const P=weekPlan();if(!P)return'';
+  return`\n本週規劃（App 依紀錄排的，建議要和它一致，不要另外提出相反的方向）：${wkStat(P)}。${P.days.map(d=>`${d.k}${d.isT?'（今天）':''}${ptn(d.type)}：${svShort(d.day)} 份${d.type==='N'&&!d.code?'':`，因為${d.why}`}`).join('；')}。`
+    +`${P.st.light>=2?'這週的 52 輕卡日已經有 2 天，不要再建議 52。':'不要主動要求做 52 輕卡日，只能說可以自己選。'}沒有紀錄的日子就說沒紀錄，不要當成吃很少。吃了大餐不要建議斷食或不吃。語氣中性，不要責備。${P.alert?'重要：'+P.alert:''}`;
+}
+function renderWk(){
+  const el=$('#wkp'),P=weekPlan();if(!P){el.hidden=true;return}el.hidden=false;
+  const pd=Object.fromEntries(P.days.map(d=>[d.k,d])),t=today(),open=!!el.querySelector('details[open]');
+  const strip=[...Array(7)].map((_,i)=>{const k=addD(P.mon,i),x=P.I[k],f=pd[k],lab=k<t?x.lbl:k===t&&x.lbl?x.lbl:PT[f.type].replace('日','').replace('52 ','');
+    const c=k>t||(k===t&&!x.lbl)?'pl':x.big||x.hi?'hi':x.light||x.low?'lo':x.none||x.part?'no':'ok';
+    return`<button type="button" class="wkc ${c}${k===t?' now':''}" data-wk="${k}" aria-label="${mdk(k)} ${lab}"><span>${wd1(k)}</span><b>${lab.replace('・','<br>').replace('52 輕卡','輕卡').replace('吃很少','偏少').replace('沒紀錄','未記').replace('沒記完','未完')}</b></button>`}).join('');
+  const row=d=>`<button type="button" class="wkr" data-wk="${d.k}"><span class="wkd"><b>${d.isT?'今天':'週'+wd1(d.k)}</b><small>${mdk(d.k)}</small></span><span class="wkm"><span><i class="wkt ${d.type}">${PT[d.type]}</i><small>${plShort(d.meals)}</small></span><span class="wks">${svShort(d.day)}</span><small>${esc(d.why)}${d.note?'。'+esc(d.note):''}</small></span></button>`;
+  const a=P.days.slice(0,3),b=P.days.slice(3);
+  el.innerHTML=`<b>這週接下來怎麼吃</b><p class="mut" style="margin:2px 0 10px">${wkStat(P)}</p>`+(P.alert?`<div class="callout warn">${esc(P.alert)}</div>`:'')
+    +`<div class="wkg">${strip}</div>${a.map(row).join('')}`+(b.length?`<details class="rcd"${open?' open':''}><summary>再看後面 ${b.length} 天</summary>${b.map(row).join('')}</details>`:'')
+    +(P.opt52?`<p class="mut" style="margin:10px 2px 0">體重下降慢或回升時，營養師給的選項有：一週 3 天以上無澱粉，或找 2 天做 52 輕卡（這週 ${P.st.light}/2 天）。想做的話，點那一天自己選。</p>`:'')
+    +'<p class="mut" style="margin:8px 2px 0;font-size:12px">點日期可以改「這天算什麼」或換方向。新增、修改、刪除餐點後會自動重算。</p>';
+}
+let wkK='';
+function openWk(k){wkK=k;wkSheet();openSheet($('#wkd'))}
+function wkSheet(){
+  const P=weekPlan(),k=wkK,t=today(),x=k<=t?P.I[k]:null,d=P.days.find(y=>y.k===k),W=WK();if(!P||(!x&&!d))return;
+  const pill=(a,v,l,on,no)=>`<button type="button" class="pill${on?' on':''}" data-${a}="${v}"${no?' disabled':''} aria-pressed="${!!on}">${l}</button>`;
+  let h='';
+  if(d){h+=`<p style="margin:0 0 4px"><i class="wkt ${d.type}">${PT[d.type]}</i></p><p style="margin:4px 0 8px;font-size:14px">${esc(d.why)}。${d.note?esc(d.note)+'。':''}</p>`
+      +`<table class="svt"><tr><th></th><th>餐盤</th><th>澱粉</th><th>豆魚蛋肉</th><th>蔬菜</th><th>油脂</th></tr>${MSL.map(n=>{const m=d.meals[n];return`<tr><th>${n}</th><td>${m.pl}</td><td>${m.s}</td><td>${m.d}</td><td>${m.v}</td><td>${m.o}</td></tr>`}).join('')}<tr class="tot"><th>一天</th><td></td><td>${d.day.s}</td><td>${d.day.d}</td><td>${d.day.v}</td><td>${d.day.o}</td></tr></table>`
+      +(d.type==='V'?'<p class="mut" style="margin:8px 0 0">營養師的例子：無糖豆漿 400 cc、雞蛋 2 顆、超商雞胸肉、毛豆 1 包、蔬菜 1–2 拳頭、堅果 5–10 顆。不舒服就停下來，照一般份數吃。</p>':d.type==='B'?'<p class="mut" style="margin:8px 0 0">先假設聚餐是晚餐，不是的話把兩餐對調。飲料選無糖茶或無糖氣泡水。</p>':d.code==='big'?'<p class="mut" style="margin:8px 0 0">三餐都要吃，不用斷食來補。水喝夠，選清蒸、水煮、少油的菜。</p>':'')
+      +`<h3>換方向</h3><div class="pills wkw">${pill('wp','','自動',!d.pick)}${Object.entries(PT).map(([v,l])=>pill('wp',v,l,d.pick&&d.type===v,d.no[v])).join('')}</div>`
+      +(d.no.V||d.no.P?`<p class="mut" style="margin:8px 0 0">${d.no.P?`低碳、無澱粉、52 現在不能選：${d.no.P}`:`52 現在不能選：${d.no.V}`}。</p>`:'<p class="mut" style="margin:8px 0 0">無澱粉日適合沒有運動的日子。52 是體重下降慢或連假後回升時的選項，一週最多 2 天。</p>')}
+  if(x){const L=W.lab[k]||'';
+    h+=`<h3>${k===t?'今天':'這天'}算什麼？</h3>`+(k<t?`<p class="mut" style="margin:0 0 8px">${x.n?`紀錄 ${x.n} 筆：${svTxt(x.v)}。`:'這天沒有紀錄。'}</p>`:'')
+      +`<div class="pills wkw">${pill('wl','','自動'+(x.auto?`（${x.auto}）`:''),!L)}${(k===t?['hi','big']:Object.keys(LB)).map(v=>pill('wl',v,LB[v],L===v)).join('')}</div>`
+      +`<label style="margin-top:12px"><input type="checkbox" id="wkun"${W.un[k]?' checked':''}>${k===t?'今天':'這天'}身體不舒服</label>`+(k>=addD(t,-1)&&x.un?`<div class="callout warn">${esc(P.alert)}</div>`:'')
+      +(k<t?`<button type="button" class="alt sm" id="wkgo">看這天的紀錄</button>`:'')}
+  $('#wkdt').textContent=`${mdk(k)} 週${wd1(k)}`;$('#wkdb').innerHTML=h;
+  const done=m=>{const old=addD(t,-60);Object.values(W).forEach(o=>Object.keys(o).forEach(q=>{if(q<old)delete o[q]}));save();render();wkSheet();toast(m)};
+  $('#wkdb').querySelectorAll('[data-wp]').forEach(b=>b.onclick=()=>{b.dataset.wp?W.pick[k]=b.dataset.wp:delete W.pick[k];done('已更新，後面的天數重新排好了')});
+  $('#wkdb').querySelectorAll('[data-wl]').forEach(b=>b.onclick=()=>{b.dataset.wl?W.lab[k]=b.dataset.wl:delete W.lab[k];done('已更新，後面的天數重新排好了')});
+  const u=$('#wkun');if(u)u.onchange=()=>{u.checked?W.un[k]=1:delete W.un[k];done(u.checked?'已記下，先照一般份數吃':'已取消')};
+  const g=$('#wkgo');if(g)g.onclick=()=>{closeSheet($('#wkd'));jumpTo(k)};
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-wk]');if(b)openWk(b.dataset.wk)});
+$('#wkx').onclick=()=>closeSheet($('#wkd'));
 
 // ======================= 下一餐份數建議與代換（不用 AI） =======================
 // 每 1 份的份量（食物份量指南＋課程筆記）。q×份數＝份量；g＝每份大約重量
@@ -1344,7 +1497,7 @@ function recentNames(){const c={};for(let i=0;i<14;i++)(db.days[addD(today(),-i)
 const favScore=(it,R)=>Object.entries(R).reduce((a,[n,c])=>a+(n.includes(it.n.replace(/（.*/,'').slice(0,2))?c:0),0);
 // 下一餐份數：先照這一餐的餐盤規劃（svTargets 的每餐份數），再依今天前面幾餐比規劃多吃或少吃的份數調整，最後參考前 3 天
 function mealRec(){
-  const k=today(),T=svTargets(targets(k));if(!T)return null;
+  const k=today(),T=svTargets(targets(k),k);if(!T)return null;const N0=svTargets(targets(k)).day;   // N0＝一般日，用來和前 3 天比
   const d=day(k),{v}=svDay(d);let ns=nextSlot();
   // 這個時段的正餐已經記了，就往下一餐看
   const eatenSlot=n=>d.meals.some(m=>m.ai&&!isSnack(m)&&mslot(m)===n);
@@ -1352,7 +1505,7 @@ function mealRec(){
   if(ns==='下午點心'&&eatenSlot('晚餐'))ns='宵夜';
   const late=ns==='宵夜',slot=ns==='下午點心'?'晚餐':late?'宵夜':ns;
   const R3=[1,2,3].map(i=>svDay(db.days[addD(k,-i)])).filter(x=>x.n),r3=R3.length>=2?Object.fromEntries(['s','d','v','plant','red','proc','hiF'].map(f=>[f,avg(R3.map(x=>x.v[f]||0))])):null;
-  const notes=[],adj={s:0,d:0,v:0};let base,S,D,V;
+  const notes=T.plan&&(T.plan.type!=='N'||T.plan.code)?[`今天是${ptn(T.plan.type)}：${T.plan.why}。`]:[],adj={s:0,d:0,v:0};let base,S,D,V;
   if(late){ // 宵夜：今天的餐盤已經結束，只在還差很多時補一點
     base={s:0,d:0,v:0};const dd=T.day.d-v.d,vv=T.day.v-v.v;
     S=0;D=dd>=2?Math.min(2,half(dd)):0;V=vv>=2?1:0;if(D||V)notes.push('今天的三餐已經結束，這是補不足的小份量；不餓可以不吃。');else notes.push('今天的份數差不多了，不餓就不用再吃。');
@@ -1364,7 +1517,7 @@ function mealRec(){
     // 豆魚蛋肉：少吃或多吃的份數平均分到剩下的正餐
     if(Math.abs(diff('d'))>=.5)adj.d=half(-diff('d')/rest);
     D=clamp(base.d+adj.d,Math.min(1,base.d),Math.max(4,base.d));const capD=D!==base.d+adj.d;adj.d=D-base.d;
-    if(Math.abs(diff('d'))>=.5&&adj.d)notes.push(diff('d')<0?`前面少吃了豆魚蛋肉 ${-diff('d')} 份，這餐加 ${adj.d} 份${capD?'（一餐最多 ${Math.max(4,base.d)} 份，剩下的不用硬補）':rest>1?'，其他分到之後的正餐':''}。`:`前面多吃了豆魚蛋肉 ${diff('d')} 份，這餐少 ${-adj.d} 份。`);
+    if(Math.abs(diff('d'))>=.5&&adj.d)notes.push(diff('d')<0?`前面少吃了豆魚蛋肉 ${-diff('d')} 份，這餐加 ${adj.d} 份${capD?`（一餐最多 ${Math.max(4,base.d)} 份，剩下的不用硬補）`:rest>1?'，其他分到之後的正餐':''}。`:`前面多吃了豆魚蛋肉 ${diff('d')} 份，這餐少 ${-adj.d} 份。`);
     // 蔬菜：少吃的平均補到剩下的正餐（多吃不用扣）
     if(diff('v')<=-1)adj.v=Math.ceil(-diff('v')/rest);const vShort=diff('v')<=-1?-diff('v'):0;
     // 澱粉：多吃的從這餐扣（少吃不用補），也不超過今天剩下的額度（喝了乳品會先扣）
@@ -1372,17 +1525,17 @@ function mealRec(){
     if(diff('s')>=.5){adj.s=-Math.min(base.s,diff('s'));notes.push(`前面多吃了澱粉 ${diff('s')} 份，這餐少 ${-adj.s} 份。`)}
     S=Math.max(0,Math.min(base.s+adj.s,room));if(S<base.s+adj.s){adj.s=S-base.s;if(v.mk)notes.push(`今天有乳品 ${v.mk} 份，澱粉 1：1 扣掉。`)}
     // 前 3 天的趨勢
-    const r3v=r3&&r3.v<T.day.v-1&&adj.v<1;if(r3v)adj.v+=1;
+    const r3v=T.plan?.type!=='V'&&r3&&r3.v<T.day.v-1&&adj.v<1;if(r3v)adj.v+=1;
     V=clamp(base.v+adj.v,base.v===0?0:1,Math.max(base.v,slot==='早餐'?2:3));adj.v=V-base.v;
     if(vShort&&adj.v)notes.push(`前面少吃了蔬菜 ${vShort} 份，這餐加 ${adj.v} 份${adj.v<vShort?'（一餐最多 3 份）':''}。`);
     else if(r3v&&adj.v)notes.push(`前 3 天蔬菜平均 ${half(r3.v)} 份，這餐多加 1 份。`);
-    if(r3&&r3.s>T.day.s+.5)notes.push(`前 3 天澱粉平均 ${half(r3.s)} 份，超過每天 ${T.day.s} 份，澱粉盡量吃少一點。`);
+    if(r3&&r3.s>N0.s+.5)notes.push(`前 3 天澱粉平均 ${half(r3.s)} 份，超過一般日的 ${N0.s} 份，澱粉盡量吃少一點。`);
   }
-  if(r3&&r3.d<T.day.d-2&&!late)notes.push(`前 3 天豆魚蛋肉平均 ${half(r3.d)} 份，比目標 ${T.day.d} 份少，這餐的蛋白質先吃。`);
+  if(r3&&r3.d<N0.d-2&&!late)notes.push(`前 3 天豆魚蛋肉平均 ${half(r3.d)} 份，比一般日的 ${N0.d} 份少，這餐的蛋白質先吃。`);
   const plantFirst=v.plant<2||(r3&&r3.plant<4),noRed=v.red+v.proc>=2||(r3&&r3.red+r3.proc>=2);
   if(plantFirst&&r3&&r3.plant<4&&!late)notes.push(`前 3 天豆製品平均 ${half(r3.plant)} 份（課程建議每天 4–6），這餐先用豆製品。`);
   if(r3&&r3.hiF>0&&!late)notes.push('最近有吃到高脂肉，這餐選低脂、中脂。');
-  return{slot,snack:late,base,adj,s:S,d:D,v:V,o:late?0:(base.o??1),pl:base.pl,notes,plantFirst,noRed,ahead:ns==='下午點心'};
+  return{slot,snack:late,base,adj,s:S,d:D,v:V,o:late?0:(base.o??1),pl:base.pl&&S<base.s?plOf(S):base.pl,notes,plantFirst,noRed,ahead:ns==='下午點心'};
 }
 // 份數 → 具體吃法
 function recCombo(rec){
@@ -1435,7 +1588,7 @@ function renderNxt(){
   const{t}=nutSum([d]),L=cm?null:leftOf(t,tg),ms=d.meals.filter(m=>m.ai?.kcal>0);el.hidden=false;
   // 課程模式不算熱量：只看份數與餐盤
   let h=cm?'<b>今日份數與下一餐</b>':'<b>今日熱量分布與剩餘額度</b>';
-  if(cm){if(rebound())h+='<p style="margin:6px 2px 0;font-size:14px">今天是低碳日：整天澱粉 0–2 份。</p>'}
+  if(cm){const p=weekPlan().today;h+=`<p style="margin:6px 2px 0;font-size:14px"><i class="wkt ${p.type}">${PT[p.type]}</i>　${esc(p.why)}</p>`}
   else if(ms.length){
     const by={};ms.forEach(m=>{const s=slotOf(m);by[s]=(by[s]||0)+m.ai.kcal});
     const tot=Object.values(by).reduce((a,b)=>a+b,0),sc=Math.max(tot,tg.kcal);
@@ -1470,10 +1623,10 @@ async function planNext(){
     +`\n今天已吃：熱量 ${Math.round(t.kcal)}、蛋白質 ${Math.round(t.p)}g、碳水 ${Math.round(t.c)}g、脂肪 ${Math.round(t.f)}g、纖維 ${Math.round(t.fib)}g（${eatenL}）。`
     +`\n剩餘額度：熱量 ${L.k} 大卡、蛋白質還差 ${Math.max(0,L.p??0)}g、碳水還能 ${L.c??'-'}g、脂肪還能 ${L.f??'-'}g。`
     +(after?'\n這餐之後還有正餐，這餐用掉剩餘熱量的一半左右就好。':'\n這是今天最後一餐，盡量補齊蛋白質與纖維，熱量不要超過剩餘額度。'))
-    +(()=>{const T=svTargets(tg),{v}=svDay(d);if(!T)return'';
+    +(()=>{const T=svTargets(tg,k),{v}=svDay(d);if(!T)return'';
       const R=mealRec();return`\n今天份數：已吃澱粉${v.s}/${T.day.s}份、豆魚蛋肉${v.d}/${T.day.d}份、蔬菜${v.v}/${T.day.v}份。`+(R?`\n這餐請照這個份數配（先照餐盤規劃，再依今天前面幾餐與前 3 天調整）：澱粉${R.s}份、豆魚蛋肉${R.d}份、蔬菜${R.v}份、油脂最多${R.o}份。${R.notes.join('')}${R.plantFirst?'豆魚蛋肉優先用豆製品。':''}${R.noRed?'這餐不要紅肉。':''}每個方案的份數要接近這個目標，並在 why 寫出各類份數。`:'')})()
     +(!cm&&nxtRules(L,tg).length?`\n特別規則：${nxtRules(L,tg).join('；')}。`:'')
-    +(useCourse()?`\n今天已吃的份數：${svLine(d)||'（沒有份數資料）'}${rebound()?'\n今天是假日後體重回升的低碳日：整天澱粉 0–2 份。':''}${(()=>{const R=mealRec();return R&&R.pl?`\n這餐是營養師設定的 ${R.pl} 餐盤。`:''})()}`:'')
+    +(useCourse()?`\n今天已吃的份數：${svLine(d)||'（沒有份數資料）'}${(p=>`\n今天是${ptn(p.type)}：${p.why}。`+(p.type==='V'?'整天無澱粉、只用原型食物，豆魚蛋肉約 8 份、蔬菜 1–2 份、油 1–2 份。':''))(weekPlan().today)}${(()=>{const R=mealRec();return R&&R.pl?`\n這餐用 ${R.pl} 餐盤。`:''})()}`:'')
     +(fs?`\n我常吃的食物（可以優先用，數字以此為準）：${fs}`:'')
     +'\n\n只回傳 JSON：{"tip":"一句話說明這餐的配餐重點","options":[{"title":"例如：超商組合","items":[{"name":"舒肥雞胸","amount":"1包","kcal":120,"protein_g":25,"carb_g":2,"fat_g":2,"fiber_g":0,"starch_sv":0,"protein_sv":3.5,"veg_sv":0,"fat_sv":0,"protein_src":"白肉","protein_fat":"低脂"}],"why":"一句話說明為什麼適合"}]}'
     +'\n給 2～3 個不同方向的選項（例如超商、便當／自助餐、自己煮），每個選項 1～5 樣食物，份量寫具體，數字依台灣食品營養成分資料庫。';
@@ -1711,6 +1864,7 @@ function renderTagMgr(){
 const TT={today:'今天',trend:'趨勢',hist:'歷史紀錄',food:'食物庫',set:'設定'},SUB={trend:'體重與熱量走勢',hist:'回顧每一天',food:'常吃的食物',set:'個人化與連線'};
 const TABS=['today','trend','hist','food','set'],dirty=new Set(TABS),scrollMem={};let curTab='';
 function render(){
+  wkMemo=null;
   const d=day(today());if(d.kcalAct!=null&&!d.kcalBas)applyKcal(today(),d);
   TABS.forEach(t=>dirty.add(t));renderTab(curTab);
 }

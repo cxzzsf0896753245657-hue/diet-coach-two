@@ -181,11 +181,18 @@ select{-webkit-appearance:none;appearance:none;box-sizing:border-box;padding-rig
 .obdots{display:flex;gap:6px;justify-content:center;margin:2px 0 14px}.obdots i{width:8px;height:8px;border-radius:50%;background:var(--ln)}.obdots i.on{background:var(--ac);width:22px;border-radius:4px}
 @media(max-width:380px){.ringw{width:128px;height:128px}.ringw svg{width:128px;height:128px}.ringc b{font-size:32px}.hero-top{gap:12px}.mgrid{gap:8px}.mg small{display:block}.hs b{font-size:20px}}
 @media(prefers-reduced-motion:reduce){dialog[open],dialog[open]::backdrop{animation:none}button{transition:none}.rp,.pbar i,.mb i,.wb i,#toast{transition:none}#sync.spin svg,.mrow.busy *{animation:none}::view-transition-old(pg),::view-transition-new(pg){animation:none}}
+.wkg{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:6px}.wkc{flex-direction:column;gap:2px;justify-content:flex-start;min-height:62px;padding:6px 1px;border-radius:12px;background:var(--tint);color:var(--ink);font-weight:500}.wkc span{font-size:12px;color:var(--mut)}.wkc b{font-size:12px;line-height:1.25;font-weight:700}
+.wkc.hi{background:color-mix(in srgb,var(--warn) 38%,var(--card))}.wkc.lo{background:color-mix(in srgb,#4f8fe0 24%,var(--card))}.wkc.ok{background:color-mix(in srgb,var(--ok) 24%,var(--card))}.wkc.no{background:transparent;border:1.5px dashed var(--ln)}.wkc.no b,.wkc.pl b{color:var(--mut);font-weight:600}.wkc.pl{background:transparent;border:1.5px solid var(--ln)}.wkc.now{outline:2.5px solid var(--ac);outline-offset:-1px}
+.wkr{width:100%;display:grid;grid-template-columns:48px 1fr;gap:10px;justify-content:stretch;align-items:start;text-align:left;background:transparent;color:var(--ink);border-radius:0;border-top:1px solid var(--ln);padding:11px 2px;min-height:0;font-weight:400}.wkr .wkd{display:grid;line-height:1.25}.wkr small{font-size:13px;color:var(--mut);line-height:1.45}.wkm{display:grid;gap:3px;min-width:0}.wkm>span:first-child{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px}.wks{font-size:14px;font-weight:600}
+.wkt{font-style:normal;display:inline-block;font-size:13px;font-weight:700;padding:2px 10px;border-radius:8px;background:color-mix(in srgb,var(--ok) 20%,var(--card));color:var(--ink)}.wkt.L,.wkt.P{background:color-mix(in srgb,var(--ac) 20%,var(--card))}.wkt.V{background:color-mix(in srgb,#4f8fe0 26%,var(--card))}.wkt.B{background:color-mix(in srgb,var(--warn) 34%,var(--card))}
+@media(max-width:380px){.wks{font-size:13px}.wkr{gap:6px}}
+.wkw{flex-wrap:wrap;overflow:visible}
 </style></head><body><main>
 <header class="top"><div><h1 id="ttl">今天</h1><div class="sub" id="subttl"></div></div><button class="icb" id="sync" aria-label="同步 Health Connect"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14-4L4 9"/><path d="M4 4v5h5"/><path d="M4 13a8 8 0 0 0 14 4l2-2"/><path d="M20 20v-5h-5"/></svg></button></header>
 
 <section class="tab" id="t-today">
 <div class="hero" id="hero"></div>
+<div class="card" id="wkp" hidden></div>
 <div class="card stcard" id="stcard"><div class="sth"><b>運動強度</b><span id="exd"></span></div><div id="exseg"></div><p class="mut" id="exhint" style="margin:6px 2px 0;font-size:13px"></p>
 <div class="sth" id="tgh" style="margin-top:16px"><b>標記</b><button type="button" class="lnk" id="tgmg">管理</button></div><div id="tagrow"></div></div>
 <div class="sech"><h2>身體數據</h2><button type="button" class="lnk" id="tgq" data-tgadd="1" hidden>＋ 標記</button></div>
@@ -255,7 +262,8 @@ select{-webkit-appearance:none;appearance:none;box-sizing:border-box;padding-rig
 <label><input type="checkbox" id="course" checked>套用減脂課程規則</label>
 <p class="mut" style="font-size:13px;margin:2px 0 8px">用份數不算熱量：每餐照下面營養師設定的份數，紅肉每天 ≤ 2 份、蛋白質一半來自豆製品、初期少吃水果乳品。AI 辨識、配餐和總結都會照這些規則。</p>
 <b style="display:block;margin:6px 2px 2px;font-size:14px">營養師的每餐份數</b><div id="planed"></div>
-<label>每天喝水目標 ml<input id="wgoal" type="number" inputmode="numeric" placeholder="3000"></label>
+<label id="smaxl">一般日澱粉最多幾份<input id="smax" type="number" inputmode="decimal" step="0.5" placeholder="5"><span style="font-size:12px">營養師較新的建議是每天 4–5 份。上面三餐加起來超過時，先從晚餐減。一週規劃會再依這週吃的內容調整。</span></label>
+<label style="margin-top:10px">每天喝水目標 ml<input id="wgoal" type="number" inputmode="numeric" placeholder="3000"></label>
 <div id="kcalset"><div class="callout" id="tsug"></div>
 <h3 style="margin-top:14px">基本資料</h3>
 <label>性別<select id="sx"><option value="f">女</option><option value="m">男</option></select></label>
@@ -299,7 +307,7 @@ select{-webkit-appearance:none;appearance:none;box-sizing:border-box;padding-rig
 <p class="mut" id="bkl"></p>
 <p class="mut">資料只保留最近 5 年，更早的會自動刪除。</p></details>
 <p class="mut" style="text-align:center;font-size:13px;margin-top:6px">設定改了會自動儲存</p>
-<p class="mut" style="text-align:center;font-size:12px;margin-top:4px">版本 2026.12.22-c（食物庫自動換算份數、可直接改份數、自動同步）　<button class="alt sm" id="obagain" style="min-height:30px;font-size:12px">重看設定引導</button></p>
+<p class="mut" style="text-align:center;font-size:12px;margin-top:4px">版本 2026.12.28（依這週吃的內容自動規劃後面幾天）　<button class="alt sm" id="obagain" style="min-height:30px;font-size:12px">重看設定引導</button></p>
 <p class="mut" style="text-align:center;font-size:12px;margin:2px 0 0"><span id="otainfo"></span>　<button class="alt sm" id="otachk" style="min-height:30px;font-size:12px">檢查更新</button></p>
 </section>
 </main>
@@ -367,6 +375,7 @@ select{-webkit-appearance:none;appearance:none;box-sizing:border-box;padding-rig
 <tr><td><b>油脂</b><br><span class="mut">45 大卡・脂肪 5g</span></td><td>油 1 茶匙、腰果 5 粒、開心果 15 粒、美乃滋 1 茶匙、培根 1 片、酪梨 1/4 顆</td></tr></table>
 <p class="mut" style="font-size:13px;margin:4px 2px 12px">比例尺：信用卡寬 8.5 cm；標準杯 240 ml；肉的厚度約 1 公分；一餐的肉不超過一個掌心（約 2–3 份）。</p>
 <button class="alt" id="pgok" style="width:100%">知道了</button></dialog>
+<dialog id="wkd"><div class="rowh"><div class="sh-t" id="wkdt" style="margin:0"></div><button class="icb" id="wkx" aria-label="關閉"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div id="wkdb"></div></dialog>
 <dialog id="cfm"><div class="sh-t" id="cfmt" style="font-size:18px"></div><p id="cfmm" style="margin:0 0 16px;color:var(--mut)"></p><div class="row"><button class="alt" id="cfmn" style="flex:1">取消</button><button id="cfmy" style="flex:1">確定</button></div></dialog>
 <dialog id="obd"><div class="obdots" id="obdots"></div><div id="obc"></div><div class="row" style="margin-top:14px"><button class="alt" id="obskip" style="flex:1">略過</button><button id="obnext" style="flex:1">下一步</button></div></dialog>
 <div id="toast" role="status" aria-live="polite"><span id="toastt"></span><button id="toasta" hidden></button></div>
